@@ -329,6 +329,7 @@
       return wg;
     }
 
+    const wheelRefs = [];
     function makeBogie(matColor) {
       const g = new THREE.Group();
       for (const sx of [-0.278, 0.278]) {
@@ -339,6 +340,7 @@
           const w = makeMecanumWheel(sideSign * axleSign);
           w.position.set(sx, 0.04, dz);
           g.add(w);
+          wheelRefs.push({ mesh: w, sideSign, axleSign });
           // Tall vertical column (520 mm like BR/03!)
           const col = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.52, 0.026), matRail);
           col.position.set(sx * 0.83, 0.30, dz);
@@ -431,6 +433,7 @@
     }
 
     let time = 0, playing = true, speed = 1, lastTs = null, followCam = false;
+    let prevX = 2000, prevY = 1950, prevYaw = 0;
     let curYAB = 0, curYCD = 0, curHCh = 0.12;
     const slider = document.getElementById('slider');
     const btnPlay = document.getElementById('btnPlay');
@@ -470,6 +473,18 @@
       const basePos = fc(x, y, 0);
       robot.position.set(basePos.x, 0, basePos.z);
       robot.rotation.y = yaw;
+
+      // Spin all 8 Mecanum wheels using real inverse kinematics (forward + diagonal strafe + yaw)
+      const dxW = (x - prevX) / 1000;
+      const dyW = (y - prevY) / 1000;
+      const dYaw = yaw - prevYaw;
+      prevX = x; prevY = y; prevYaw = yaw;
+      const fwd = dxW * Math.sin(-yaw) + dyW * Math.cos(-yaw);
+      const strafe = dxW * Math.cos(-yaw) - dyW * Math.sin(-yaw);
+      const wheelR = 0.04;
+      for (const wr of wheelRefs) {
+        wr.mesh.rotation.x -= (fwd + strafe * wr.sideSign * wr.axleSign + dYaw * 0.28 * wr.sideSign) / wheelR;
+      }
 
       bogieAB.position.set(0, yAB, -span / 2);
       bogieCD.position.set(0, yCD,  span / 2);
