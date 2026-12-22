@@ -123,7 +123,6 @@
     <div class="hud-top">
       <div class="card">
         <h1 class="title">แมพสนามจริง ABU 2027 (11 × 11 ม.) — BR / 04 FAST</h1>
-        <p class="sub" id="mapStatus">กำลังโหลด field.glb (มาตราส่วน 1:1 จาก FreeCAD)...</p>
         <div class="nav-links">
           <a href="index.html" class="pill-link">← 2 มิติ</a>
           <a href="3d.html" class="pill-link">3 มิติ CAD</a>
@@ -133,9 +132,7 @@
       </div>
 
       <div class="card" style="text-align:right;">
-        <div class="badge">SCALE 1:1 (mm → m)</div>
-        <div class="sub">ลากหมุน • Scroll ซูม • คลิกขวาเลื่อน</div>
-        <div class="nav-links" style="justify-content:flex-end;">
+        <div class="nav-links" style="justify-content:flex-end;margin-top:0;">
           <button type="button" class="pill-link cam-btn" data-cam="follow">ตามหุ่น</button>
           <button type="button" class="pill-link cam-btn" data-cam="stairs">หน้าบันได</button>
           <button type="button" class="pill-link cam-btn" data-cam="overview">ทั้งสนาม</button>
@@ -153,10 +150,6 @@
       <div class="transport">
         <input type="range" id="slider" class="slider" min="0" max="1000" value="0" />
         <div class="t-row">
-          <div>
-            <div class="phase-title" id="phaseTitle">จุดเริ่มต้น: หน้าบันได Red Side (Left_Ramp_Stairs)</div>
-            <div class="phase-note" id="phaseNote">ขนาดสนามจริง 11,000 × 11,000 มม. • L1 +600 มม. • L2 +900 มม.</div>
-          </div>
           <div class="mono" id="timeTxt">0.0 / 0.0 วินาที</div>
         </div>
         <div class="t-row">
@@ -243,7 +236,7 @@
 
       const s2 = new THREE.Vector3();
       new THREE.Box3().setFromObject(fieldGroup).getSize(s2);
-      mapStatus.textContent = `โหลด ${label} สำเร็จ • ขนาดจริง ${s2.x.toFixed(2)} × ${s2.z.toFixed(2)} × ${s2.y.toFixed(2)} ม. (1:1)`;
+      if (mapStatus) mapStatus.textContent = `โหลด ${label} สำเร็จ • ขนาดจริง ${s2.x.toFixed(2)} × ${s2.z.toFixed(2)} × ${s2.y.toFixed(2)} ม. (1:1)`;
       dropNotice.hidden = true;
     }
 
@@ -252,7 +245,7 @@
       (gltf) => applyFieldModel(gltf, 'field.glb'),
       undefined,
       () => {
-        mapStatus.textContent = 'รอเลือกไฟล์ field.glb / BoxWithHole.glb';
+        if (mapStatus) mapStatus.textContent = 'รอเลือกไฟล์ field.glb / BoxWithHole.glb';
         dropNotice.hidden = false;
       }
     );
@@ -486,8 +479,8 @@
       beamMeshR.position.set( 0.23, hCh + 0.025, 0);
 
       slider.value = Math.round((t / tot) * 1000);
-      phaseTitle.textContent = b.title;
-      phaseNote.textContent = b.note;
+      if (phaseTitle) phaseTitle.textContent = b.title;
+      if (phaseNote) phaseNote.textContent = b.note;
       timeTxt.textContent = `${t.toFixed(1)} / ${tot.toFixed(1)} วินาที`;
       poseReadout.textContent = `พิกัด (mm): X=${Math.round(x)} Y=${Math.round(y)} Z=${Math.round(Math.max(yAB, yCD) * 1000)}`;
       lastDebugText =
