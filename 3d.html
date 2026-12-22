@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BR / 04 FAST — แบบจำลองหุ่นยนต์ 3 มิติ (ABU Robocon 2027 V1.1)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-strong: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --muted: #64748b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #d7f0ec;
+      --orange: #ea580c;
+      --danger: #dc2626;
+      --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+    }
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hdr h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.2vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .hdr p { margin: 3px 0 0; font-size: 0.88rem; color: var(--muted); }
+    .hdr-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--teal-dark);
+    }
+    .back-link {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      text-decoration: none;
+      background: var(--surface);
+    }
+    .back-link:hover { background: var(--surface-strong); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-block-end: 3px solid transparent;
+      padding: 9px 13px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex: none;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      color: var(--ink);
+      border-block-end-color: var(--teal-dark);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 16px;
+    }
+    .stage-card {
+      position: relative;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 70%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+    #cv {
+      width: 100%;
+      height: 520px;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #cv:active { cursor: grabbing; }
+    .stage-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .chip--safe {
+      background: rgba(215, 240, 236, 0.95);
+      border-color: #99f6e4;
+      color: #115e59;
+    }
+    .chip--warn {
+      background: rgba(254, 226, 226, 0.95);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+    .stage-overlay-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .cam-presets {
+      position: absolute;
+      bottom: 34px;
+      right: 12px;
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .cam-btn {
+      appearance: none;
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .cam-btn:hover { background: var(--surface-strong); color: var(--ink); }
+
+    .side-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+    .dl { margin: 0; display: flex; flex-direction: column; }
+    .dl-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .dl-row:last-child { border-bottom: 0; }
+    .dl-row dt { color: var(--muted); }
+    .dl-row dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+    .ok { color: var(--teal-dark); }
+    .bad { color: var(--danger); }
+    .orange { color: var(--orange); }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .tgl {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.79rem;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .tgl input { margin: 0; accent-color: var(--teal-dark); }
+
+    .rule-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+    .rule-box strong { color: var(--ink); display: block; margin-bottom: 4px; }
+    .rule-box code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: #e2e8f0;
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+
+    .transport {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider {
+      width: 100%;
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+    .t-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .phase-title { font-size: 0.96rem; font-weight: 700; }
+    .phase-note { font-size: 0.78rem; color: var(--muted); }
+    .time-txt {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-grp { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      appearance: none;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--surface-strong); }
+    .btn--pri { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 72px; }
+    .btn--pri:hover { background: #1e293b; }
+    .btn--teal { background: var(--teal-dark); border-color: var(--teal-dark); color: #fff; }
+    .btn--teal:hover { background: #115e59; }
+    .btn.is-active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+      #cv { height: 420px; }
+    }
+    @media (max-width: 640px) {
+      .shell { padding: 12px; }
+      .hdr { flex-direction: column; }
+      .hdr-right { align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hdr">
+      <div>
+        <h1 id="sceneTitle">ABU 2027 / พื้นสนามขึ้น L1 (3 มิติ)</h1>
+        <p id="sceneSub">บันไดจริงกว้าง 1,000 × ลึก 300 × สูง 150 มม. • ลากเพื่อหมุน 360° • เลื่อนลูกกลิ้งเพื่อซูม</p>
+      </div>
+      <div class="hdr-right">
+        <span class="badge">BR / 04 FAST • 3D CAD</span>
+        <a href="index.html" class="back-link">← กลับหน้า 2 มิติ</a>
+        <a href="field3d.html" class="back-link" style="background:var(--teal-dark);color:#fff;border-color:var(--teal-dark);">ดูบนแมพสนามจริง (GLB) ↗</a>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="เลือกฉาก 3 มิติ">
+      <button type="button" role="tab" class="tab-btn" data-scene="s1" aria-selected="true">ABU 2027 / พื้น → L1 (คีบ+ไต่)</button>
+      <button type="button" role="tab" class="tab-btn" data-scene="s2" aria-selected="false">อาชีวศึกษา / L1 → L2 (คีบ+ข้ามขั้น)</button>
+      <button type="button" role="tab" class="tab-btn" data-scene="s3" aria-selected="false">ABU 2027 / L1 → L2 (คีบ+ขอบตรง)</button>
+    </div>
+
+    <div class="layout">
+      <section class="stage-card">
+        <div class="stage-overlay-top">
+          <span class="chip" id="modeChip">ฐานปกติ 300 มม.</span>
+          <span class="chip chip--safe" id="cgChip">CG สมดุล • +32.9 มม.</span>
+        </div>
+        <canvas id="cv" width="1020" height="520" aria-label="มุมมอง 3 มิติหุ่นยนต์ BR/04 FAST"></canvas>
+        <div class="cam-presets">
+          <button type="button" class="cam-btn" data-cam="iso">Isometric</button>
+          <button type="button" class="cam-btn" data-cam="side">ด้านข้าง</button>
+          <button type="button" class="cam-btn" data-cam="front">ด้านหน้า</button>
+          <button type="button" class="cam-btn" data-cam="rear">ด้านหลัง</button>
+          <button type="button" class="cam-btn" data-cam="top">มุมสูง</button>
+        </div>
+        <div class="stage-overlay-bottom">
+          <span>ลาก = หมุน 360° • Scroll = ซูม • สีสนามตาม Rulebook V1.1</span>
+          <span id="viewAngleTxt" class="mono">yaw -36° pitch 24°</span>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <h2 class="panel-title">เช็กกฎ ABU 2027 V1.1 &amp; สถานะสด</h2>
+        <dl class="dl">
+          <div class="dl-row"><dt>คู่ล้อแตะพื้น</dt><dd id="vPairs" class="ok">A + B + C + D</dd></div>
+          <div class="dl-row"><dt>ฐานล้อ (A–B ↔ C–D)</dt><dd id="vSpan">300 มม.</dd></div>
+          <div class="dl-row"><dt>ความสูงรวม (เพดาน 1,200)</dt><dd id="vH" class="ok">525 มม.</dd></div>
+          <div class="dl-row"><dt>ความยาวรวม (เพดาน 1,400)</dt><dd id="vL" class="ok">540 มม.</dd></div>
+          <div class="dl-row"><dt>ความกว้างรวม (เพดาน 1,000)</dt><dd id="vW" class="ok">600 มม.</dd></div>
+          <div class="dl-row"><dt>มวล BR (รวม TR+BR ≤ 60)</dt><dd id="vM">22.2 กก.</dd></div>
+          <div class="dl-row"><dt>เผื่อไม่ล้ม (CG)</dt><dd id="vMargin" class="ok">+180.0 มม.</dd></div>
+        </dl>
+
+        <div class="toggle-list">
+          <label class="tgl"><input type="checkbox" id="chkBox" checked /> แสดงกล่อง Earth Block (350³ • 0.6 กก.) + แขนคีบ</label>
+          <label class="tgl"><input type="checkbox" id="chkStartBox" /> กรอบเริ่มต้น 700×700×700 (ข้อ 11.5)</label>
+          <label class="tgl"><input type="checkbox" id="chkMaxBox" /> กรอบกางสูงสุด 1400×1000×1200 (ข้อ 11.7)</label>
+          <label class="tgl"><input type="checkbox" id="chkCG" checked /> เส้น CG + พื้นที่รับน้ำหนัก</label>
+          <label class="tgl"><input type="checkbox" id="chkBlue" /> สลับสีสนามเป็นทีมน้ำเงิน (Blue Team)</label>
+        </div>
+
+        <div class="rule-box">
+          <strong>สเปกที่จำจาก Rulebook V1.1</strong>
+          <div>• ปุ่ม <code>E-STOP</code> สีแดงบนตัวหุ่น (ข้อ 12.2) — ใส่ให้ด้านบนโครงหลักแล้ว</div>
+          <div>• บังคับ <code>Freeze/Resume</code> ระยะไกล (ข้อ 11.4)</div>
+          <div>• แบต ≤ <code>24V</code> • วงจร ≤ <code>42V</code> • ลม ≤ <code>600 kPa</code></div>
+          <div>• ห้าม TR↔BR สื่อสารกัน • ห้ามลากบล็อกกับพื้น</div>
+          <div>• BR ถือบล็อกได้สูงสุด <code>2 กล่อง</code></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="transport">
+      <input type="range" id="slider" class="slider" min="0" max="1000" value="0" aria-label="เลื่อนเวลา 3D" />
+      <div class="t-row">
+        <div>
+          <div class="phase-title" id="phaseTitle">จัดแนวหุ่นหน้าขั้น 1</div>
+          <div class="phase-note" id="phaseNote"></div>
+        </div>
+        <div class="time-txt" id="timeTxt">0.0 / 0.0 วินาที</div>
+      </div>
+      <div class="btns">
+        <div class="btn-grp">
+          <button type="button" class="btn" id="btnPrev">⏮</button>
+          <button type="button" class="btn btn--pri" id="btnPlay">หยุด</button>
+          <button type="button" class="btn" id="btnNext">⏭</button>
+          <button type="button" class="btn" id="btnReset">เริ่มใหม่</button>
+        </div>
+        <div class="btn-grp">
+          <button type="button" class="btn spd" data-spd="0.5">0.5×</button>
+          <button type="button" class="btn spd is-active" data-spd="1">1×</button>
+          <button type="button" class="btn spd" data-spd="2">2×</button>
+        </div>
+        <div class="btn-grp">
+          <button type="button" class="btn btn--teal" id="btnExport">Export MP4 (3D)</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+<script>
+// === Mechanical Constants (verified + ABU Robocon 2027 V1.1 Official Rules) ===
+const MECH = {
+  WHEEL_R: 40,
+  WHEEL_THICK: 38,
+  PAIR_PITCH: 160,
+  RAIL_Z: 230,          // left/right single beam centerline Z = ±230 mm
+  WHEEL_Z: 278,         // outer face of wheel = 278 + 19 = 297 -> total width ~600 mm!
+  CHASSIS_HALF_X: 110,
+  CHASSIS_HALF_Z: 255,
+  CHASSIS_H: 55,
+  MAST_LEN: 360,
+  BOX: 350,
+  M_CH: 15.0,
+  M_GRIP: 1.2,
+  M_BOX: 0.6,           // Official Earth Block = 600 g (±20%)
+  M_BEAM: 1.4,
+  M_AB: 2.0,
+  M_CD: 2.0,
+  MAX_L: 1400,
+  MAX_W: 1000,
+  MAX_H: 1200,
+  START_LIM: 700,
+};
+
+const SCENARIOS = {
+  s1: {
+    id: 's1',
+    title: 'ABU 2027 / พื้นสนามขึ้น L1 (3 มิติ FAST)',
+    sub: 'คีบ Earth Block หน้าบันได → ไต่ขึ้น L1 (ข้ามขั้น 1 และ 3) • สีสนามทางการ Rulebook V1.1',
+    steps: [
+      { xMin: -950, xMax: 0,    y: 600, label: 'L1 +600', isPlatform: true },
+      { xMin: 0,    xMax: 300,  y: 450, label: '3' },
+      { xMin: 300,  xMax: 600,  y: 300, label: '2' },
+      { xMin: 600,  xMax: 900,  y: 150, label: '1' },
+      { xMin: 900,  xMax: 2100, y: 0,   label: 'Ground', isFloor: true },
+    ],
+    camTarget: [480, 420, 0],
+    camDist: 2400,
+    keyframes: [
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1510, yArm: 175, xBox: 1100, yBox: 0,   clampGap: 400, dur: 0,    title: 'เตรียมคีบ Earth Block หน้าบันได • เปิด 400 มม.', note: 'Earth Block 350³ (600 g) • ล้อทั้ง 8 ล็อกเบรก', beam: 'normal' },
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1100, yArm: 175, xBox: 1100, yBox: 0,   clampGap: 400, dur: 0.50, title: 'ยื่นแขนคีบรางคู่คร่อมกล่องด้านหน้า', note: 'ยื่นกระชับ 410 มม. โดย CG มั่นคงมาก', beam: 'normal' },
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1100, yArm: 175, xBox: 1100, yBox: 0,   clampGap: 350, dur: 0.30, title: 'ปิดแผ่นคีบจับกล่อง (400 → 350 มม.)', note: 'จับแน่นไม่ดัน/ลากบล็อก (ข้อ 3.5.3)', beam: 'normal' },
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1100, yArm: 225, xBox: 1100, yBox: 225, clampGap: 350, dur: 0.40, title: 'ยกกล่องพ้นพื้น 225 มม.', note: 'พ้นท้องโครงหลัก 50 มม.', beam: 'normal' },
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1510, yArm: 225, xBox: 1510, yBox: 225, clampGap: 350, dur: 0.50, title: 'ดึงกล่องกลับกลางฐานเหนือโครงหลัก', note: 'พร้อมขึ้นบันได', beam: 'normal' },
+      { xAB: 1360, yAB: 0, xCD: 1660, yCD: 0, xCh: 1510, yCh: 120, gAB: true, gCD: true, xArm: 1510, yArm: 175, xBox: 1510, yBox: 175, clampGap: 350, dur: 0.25, title: 'ล็อกกล่องกลางฐานเรียบร้อย!', note: 'แขนคีบประคองตลอดการไต่', beam: 'normal' },
+      { xAB: 1050, yAB: 0, xCD: 1350, yCD: 0, xCh: 1200, yCh: 120, gAB: true, gCD: true, dur: 0.45, title: 'ขับเคลื่อนเข้าชิดขอบขั้น 1', note: 'ฐานปกติ 300 มม. • สูง 525 มม. < 700 มม.', beam: 'normal' },
+      { xAB: 1050, yAB: 0,   xCD: 1350, yCD: 0,   xCh: 1400, yCh: 320, gAB: true,  gCD: true,  dur: 0.55, title: 'เลื่อนโครงถ่วงหลัง + ดันสูง +320 พร้อมกัน', note: '8 ล้อแตะพื้นทั้งหมด', beam: 'rear' },
+      { xAB: 1050, yAB: 320, xCD: 1350, yCD: 0,   xCh: 1400, yCh: 320, gAB: false, gCD: true,  dur: 0.50, title: 'ยกคู่ A–B ตรงขึ้น +320 มม. (ข้ามขั้น 1)', note: 'C–D ล็อกเบรกแน่น', beam: 'rear' },
+      { xAB: 450,  yAB: 320, xCD: 1050, yCD: 0,   xCh: 1100, yCh: 320, gAB: false, gCD: true,  dur: 0.65, title: 'ขับคู่ C–D 300 + ยืดคานหน้า 300 พร้อมกัน', note: 'กระโดดข้ามขั้น 1 ไปถึงขั้น 2 (+300 มม.)', beam: 'front' },
+      { xAB: 450,  yAB: 300, xCD: 1050, yCD: 0,   xCh: 1100, yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ A–B บนขั้น 2 (+300 มม.)', note: 'ฐานรับน้ำหนักกว้าง 760 มม.', beam: 'front' },
+      { xAB: 450,  yAB: 300, xCD: 1050, yCD: 0,   xCh: 420,  yCh: 320, gAB: true,  gCD: true,  dur: 0.75, title: 'เลื่อนโครงหลักขึ้นไปเหนือ A–B บนขั้น 2', note: 'ถ่ายมวล 15 กก. ขึ้นขั้น 2', beam: 'rear' },
+      { xAB: 450,  yAB: 300, xCD: 1050, yCD: 170, xCh: 420,  yCh: 320, gAB: true,  gCD: false, dur: 0.35, title: 'ยกคู่ C–D พ้นขั้น 1 (+170 มม.)', note: 'A–B ล็อกเบรกบนขั้น 2', beam: 'rear' },
+      { xAB: 450,  yAB: 300, xCD: 750,  yCD: 170, xCh: 420,  yCh: 320, gAB: true,  gCD: false, dur: 0.42, title: 'ดึงคานเดียวเก็บ C–D ขึ้นเหนือขั้น 1', note: 'ฐานหดกลับ 300 มม.', beam: 'rear' },
+      { xAB: 450,  yAB: 300, xCD: 750,  yCD: 150, xCh: 420,  yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ C–D บนขั้น 1 (+150 มม.)', note: 'พร้อมก้าวขึ้นขั้น 3', beam: 'normal' },
+      { xAB: 450,  yAB: 300, xCD: 750,  yCD: 150, xCh: 800,  yCh: 470, gAB: true,  gCD: true,  dur: 0.55, title: 'เลื่อนโครงถ่วงหลัง + ดันสูง +470 พร้อมกัน', note: 'ระยะชักเสาคู่ C–D = 320 มม.', beam: 'front' },
+      { xAB: 450,  yAB: 470, xCD: 750,  yCD: 150, xCh: 800,  yCh: 470, gAB: false, gCD: true,  dur: 0.35, title: 'ยกคู่ A–B พ้นขั้น 3 (+470 มม.)', note: 'เตรียมข้ามขั้น 3', beam: 'front' },
+      { xAB: 150,  yAB: 470, xCD: 750,  yCD: 150, xCh: 800,  yCh: 470, gAB: false, gCD: true,  dur: 0.45, title: 'ยืดคานหน้าส่ง A–B ไปขั้น 3', note: 'ฐานขยาย 600 มม.', beam: 'front' },
+      { xAB: 150,  yAB: 450, xCD: 750,  yCD: 150, xCh: 800,  yCh: 470, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ A–B บนขั้น 3 (+450 มม.)', note: 'คร่อมขั้น 1 และ 3', beam: 'front' },
+      { xAB: 150,  yAB: 450, xCD: 750,  yCD: 150, xCh: 120,  yCh: 470, gAB: true,  gCD: true,  dur: 0.75, title: 'เลื่อนโครงหลักเหนือ A–B บนขั้น 3', note: 'พ้นผนัง L1 10 มม.', beam: 'rear' },
+      { xAB: 150,  yAB: 450, xCD: 750,  yCD: 320, xCh: 120,  yCh: 470, gAB: true,  gCD: false, dur: 0.35, title: 'ยกคู่ C–D พ้นขั้น 2 (+320 มม.)', note: 'A–B ล็อกเบรก', beam: 'rear' },
+      { xAB: 150,  yAB: 450, xCD: 450,  yCD: 320, xCh: 120,  yCh: 470, gAB: true,  gCD: false, dur: 0.42, title: 'ดึงคานเก็บ C–D ขึ้นเหนือขั้น 2', note: 'ฐานหด 300 มม.', beam: 'rear' },
+      { xAB: 150,  yAB: 450, xCD: 450,  yCD: 300, xCh: 120,  yCh: 470, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ C–D บนขั้น 2 (+300 มม.)', note: 'จังหวะสุดท้ายขึ้น L1', beam: 'normal' },
+      { xAB: 150,  yAB: 450, xCD: 450,  yCD: 300, xCh: 500,  yCh: 620, gAB: true,  gCD: true,  dur: 0.55, title: 'เลื่อนโครงถ่วงหลัง + ดันสูง +620 พร้อมกัน', note: 'สูงรวม 1,125 มม. < เพดาน 1,200 มม. (ข้อ 11.7)', beam: 'front' },
+      { xAB: 150,  yAB: 620, xCD: 450,  yCD: 300, xCh: 500,  yCh: 620, gAB: false, gCD: true,  dur: 0.35, title: 'ยกคู่ A–B พ้นขอบ L1 (+620 มม.)', note: 'เตรียมส่งหน้าขึ้น L1', beam: 'front' },
+      { xAB: -150, yAB: 620, xCD: 450,  yCD: 300, xCh: 500,  yCh: 620, gAB: false, gCD: true,  dur: 0.45, title: 'ยืดคานหน้าส่ง A–B ขึ้นเหนือ L1', note: 'ฐาน 600 มม.', beam: 'front' },
+      { xAB: -150, yAB: 600, xCD: 450,  yCD: 300, xCh: 500,  yCh: 620, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ A–B บน L1 (+600 มม.)', note: 'ถึงพื้น L1 แล้ว', beam: 'front' },
+      { xAB: -150, yAB: 600, xCD: 450,  yCD: 300, xCh: -180, yCh: 620, gAB: true,  gCD: true,  dur: 0.75, title: 'เลื่อนโครงหลักขึ้น L1 เหนือ A–B', note: 'ถ่ายมวลทั้งหมดขึ้น L1', beam: 'rear' },
+      { xAB: -150, yAB: 600, xCD: 450,  yCD: 620, xCh: -180, yCh: 620, gAB: true,  gCD: false, dur: 0.50, title: 'ยกคู่ C–D ตรงจาก +300 → +620 (ข้ามขั้น 3!)', note: 'ประหยัดเวลาเต็ม 1 รอบ', beam: 'rear' },
+      { xAB: -450, yAB: 600, xCD: -150, yCD: 620, xCh: -480, yCh: 620, gAB: true,  gCD: false, dur: 0.65, title: 'ขับ A–B 300 + ดึงคาน 300 พร้อมกันขึ้น L1', note: 'คู่หลังข้ามขอบ L1 ครบทั้งชุด', beam: 'normal' },
+      { xAB: -450, yAB: 600, xCD: -150, yCD: 600, xCh: -480, yCh: 620, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ C–D บน L1 (+600 มม.)', note: 'ครบ 8 ล้อบน L1', beam: 'normal' },
+      { xAB: -450, yAB: 600, xCD: -150, yCD: 600, xCh: -300, yCh: 720, gAB: true,  gCD: true,  dur: 0.40, title: 'ขึ้นถึง L1 ใน 10.8 วินาที!', note: 'ผ่านทุกกฎ ABU 2027 V1.1', beam: 'normal' },
+    ],
+  },
+  s2: {
+    id: 's2',
+    title: 'อาชีวศึกษา / L1 ขึ้น L2 (3 มิติ FAST)',
+    sub: 'คีบ Earth Block → ข้ามขั้นกลาง 1 ตรงขึ้น L2',
+    steps: [
+      { xMin: -900, xMax: 0,    y: 300, label: 'L2 +300', isPlatform: true, isL2: true },
+      { xMin: 0,    xMax: 300,  y: 150, label: '1' },
+      { xMin: 300,  xMax: 1550, y: 0,   label: 'L1', isFloor: true },
+    ],
+    camTarget: [230, 260, 0],
+    camDist: 1920,
+    keyframes: [
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 910, yArm: 175, xBox: 500, yBox: 0,   clampGap: 400, dur: 0,    title: 'เตรียมคีบ Earth Block หน้าขั้นกลาง • เปิด 400 มม.', note: 'ล้อทั้ง 8 ล็อกเบรกบนพื้น L1', beam: 'normal' },
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 500, yArm: 175, xBox: 500, yBox: 0,   clampGap: 400, dur: 0.50, title: 'ยื่นแขนคีบรางคู่คร่อมกล่องด้านหน้า', note: 'ยื่นกระชับ 410 มม.', beam: 'normal' },
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 500, yArm: 175, xBox: 500, yBox: 0,   clampGap: 350, dur: 0.30, title: 'ปิดแผ่นคีบจับกล่อง (400 → 350 มม.)', note: 'หนีบด้านข้างกล่องแน่นก่อนยก', beam: 'normal' },
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 500, yArm: 225, xBox: 500, yBox: 225, clampGap: 350, dur: 0.40, title: 'ยกกล่องพ้นพื้น 225 มม.', note: 'พ้นท้องโครงหลัก 50 มม.', beam: 'normal' },
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 910, yArm: 225, xBox: 910, yBox: 225, clampGap: 350, dur: 0.50, title: 'ดึงกล่องกลับกลางฐาน', note: 'พร้อมข้ามขั้น 1 ตรงขึ้น L2', beam: 'normal' },
+      { xAB: 760, yAB: 0, xCD: 1060, yCD: 0, xCh: 910, yCh: 120, gAB: true, gCD: true, xArm: 910, yArm: 175, xBox: 910, yBox: 175, clampGap: 350, dur: 0.25, title: 'ล็อกกล่องกลางฐานเรียบร้อย!', note: 'เตรียมเดินหน้าขึ้น L2', beam: 'normal' },
+      { xAB: 450, yAB: 0, xCD: 750,  yCD: 0, xCh: 600, yCh: 120, gAB: true, gCD: true, dur: 0.45, title: 'จัดแนวหน้าขั้นกลาง L1 → L2', note: 'ข้ามขั้น 1 ตรงขึ้น L2!', beam: 'normal' },
+      { xAB: 450,  yAB: 0,   xCD: 750,  yCD: 0,   xCh: 800,  yCh: 320, gAB: true,  gCD: true,  dur: 0.55, title: 'เลื่อนโครงถ่วงหลัง + ดันสูง +320 พร้อมกัน', note: '8 ล้อแตะพื้น', beam: 'rear' },
+      { xAB: 450,  yAB: 320, xCD: 750,  yCD: 0,   xCh: 800,  yCh: 320, gAB: false, gCD: true,  dur: 0.50, title: 'ยกคู่ A–B ตรงขึ้น +320 มม.', note: 'C–D ล็อกเบรก', beam: 'rear' },
+      { xAB: -150, yAB: 320, xCD: 450,  yCD: 0,   xCh: 500,  yCh: 320, gAB: false, gCD: true,  dur: 0.65, title: 'ขับ C–D + ยืดคาน 300 ตรงข้ามขึ้น L2', note: 'ข้ามขั้น 1 ในจังหวะเดียว', beam: 'front' },
+      { xAB: -150, yAB: 300, xCD: 450,  yCD: 0,   xCh: 500,  yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ A–B บน L2 (+300 มม.)', note: 'ฐานกว้าง 760 มม.', beam: 'front' },
+      { xAB: -150, yAB: 300, xCD: 450,  yCD: 0,   xCh: -180, yCh: 320, gAB: true,  gCD: true,  dur: 0.75, title: 'เลื่อนโครงหลักขึ้นเหนือ A–B บน L2', note: 'ถ่ายมวลทั้งหมดขึ้น L2', beam: 'rear' },
+      { xAB: -150, yAB: 300, xCD: 450,  yCD: 320, xCh: -180, yCh: 320, gAB: true,  gCD: false, dur: 0.50, title: 'ยกคู่ C–D ตรงขึ้น +320 มม.', note: 'A–B ล็อกเบรกบน L2', beam: 'rear' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 320, xCh: -480, yCh: 320, gAB: true,  gCD: false, dur: 0.65, title: 'ขับ A–B + ดึงคานขึ้น L2 พร้อมกัน', note: 'หดฐานกลับ 300 มม.', beam: 'normal' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 300, xCh: -480, yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ C–D บน L2', note: 'ครบทั้ง 8 ล้อบน L2', beam: 'normal' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 300, xCh: -300, yCh: 420, gAB: true,  gCD: true,  dur: 0.40, title: 'ขึ้นถึง L2 ใน 4.4 วินาที!', note: 'เร็วกว่า BR/03 2.3×', beam: 'normal' },
+    ],
+  },
+  s3: {
+    id: 's3',
+    title: 'ABU 2027 / L1 ขึ้น L2 (3 มิติ FAST)',
+    sub: 'คีบ Earth Block → ปีนขอบต่างระดับ 300 มม. ก้าวเดียว (สี L2 ตามกฎ)',
+    steps: [
+      { xMin: -900, xMax: 0,    y: 300, label: 'L2 +300', isPlatform: true, isL2: true },
+      { xMin: 0,    xMax: 1350, y: 0,   label: 'L1', isFloor: true },
+    ],
+    camTarget: [90, 260, 0],
+    camDist: 1780,
+    keyframes: [
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 610, yArm: 175, xBox: 200, yBox: 0,   clampGap: 400, dur: 0,    title: 'เตรียมคีบ Earth Block หน้าขอบ L2 • เปิด 400 มม.', note: 'ล้อทั้ง 8 ล็อกเบรกบนพื้น L1', beam: 'normal' },
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 200, yArm: 175, xBox: 200, yBox: 0,   clampGap: 400, dur: 0.50, title: 'ยื่นแขนคีบรางคู่คร่อมกล่องด้านหน้า', note: 'ยื่นกระชับ 410 มม.', beam: 'normal' },
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 200, yArm: 175, xBox: 200, yBox: 0,   clampGap: 350, dur: 0.30, title: 'ปิดแผ่นคีบจับกล่อง (400 → 350 มม.)', note: 'ล็อกแน่นทั้งซ้ายและขวา', beam: 'normal' },
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 200, yArm: 225, xBox: 200, yBox: 225, clampGap: 350, dur: 0.40, title: 'ยกกล่องพ้นพื้น 225 มม.', note: 'พ้นท้องโครงหลัก 50 มม.', beam: 'normal' },
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 610, yArm: 225, xBox: 610, yBox: 225, clampGap: 350, dur: 0.50, title: 'ดึงกล่องกลับกลางฐาน', note: 'พร้อมปีนขอบตรง L2', beam: 'normal' },
+      { xAB: 460, yAB: 0, xCD: 760, yCD: 0, xCh: 610, yCh: 120, gAB: true, gCD: true, xArm: 610, yArm: 175, xBox: 610, yBox: 175, clampGap: 350, dur: 0.25, title: 'ล็อกกล่องกลางฐานเรียบร้อย!', note: 'เตรียมชิดขอบ L2', beam: 'normal' },
+      { xAB: 150, yAB: 0, xCD: 450, yCD: 0, xCh: 300, yCh: 120, gAB: true, gCD: true, dur: 0.45, title: 'จอดชิดขอบต่างระดับ L2 (เผื่อ 30 มม.)', note: 'ขึ้นได้จากทุกตำแหน่งรอบ L2 ตามกฎข้อ 2', beam: 'normal' },
+      { xAB: 150,  yAB: 0,   xCD: 450,  yCD: 0,   xCh: 500,  yCh: 320, gAB: true,  gCD: true,  dur: 0.55, title: 'เลื่อนโครงถ่วงหลัง + ดันสูง +320 พร้อมกัน', note: 'CG เผื่อไม่ล้ม > +62 มม.', beam: 'rear' },
+      { xAB: 150,  yAB: 320, xCD: 450,  yCD: 0,   xCh: 500,  yCh: 320, gAB: false, gCD: true,  dur: 0.50, title: 'ยกคู่ A–B พ้นขอบ L2 (+320 มม.)', note: 'ยกคู่พร้อมกันบนคานเดียว', beam: 'rear' },
+      { xAB: -150, yAB: 320, xCD: 150,  yCD: 0,   xCh: 200,  yCh: 320, gAB: false, gCD: true,  dur: 0.42, title: 'ขับ C–D ส่ง A–B ข้ามขอบ L2', note: 'ฐานคงที่ 300 มม.', beam: 'front' },
+      { xAB: -150, yAB: 300, xCD: 150,  yCD: 0,   xCh: 200,  yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ A–B บน L2', note: 'ครบ 8 ล้อต่างระดับ 300 มม.', beam: 'front' },
+      { xAB: -150, yAB: 300, xCD: 150,  yCD: 0,   xCh: -180, yCh: 320, gAB: true,  gCD: true,  dur: 0.50, title: 'เลื่อนโครงหลักขึ้นเหนือ A–B บน L2', note: 'คานยืดหลังรองรับคู่หลัง', beam: 'rear' },
+      { xAB: -150, yAB: 300, xCD: 150,  yCD: 320, xCh: -180, yCh: 320, gAB: true,  gCD: false, dur: 0.50, title: 'ยกคู่ C–D พ้นขอบ L2 (+320 มม.)', note: 'A–B ล็อกเบรกบน L2', beam: 'rear' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 320, xCh: -480, yCh: 320, gAB: true,  gCD: false, dur: 0.42, title: 'ขับ A–B ดึง C–D ขึ้นเหนือ L2', note: 'ข้ามขอบตรงใน 0.42 วิ', beam: 'normal' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 300, xCh: -480, yCh: 320, gAB: true,  gCD: true,  dur: 0.18, title: 'วางคู่ C–D บน L2', note: 'ครบ 8 ล้อบน L2', beam: 'normal' },
+      { xAB: -450, yAB: 300, xCD: -150, yCD: 300, xCh: -300, yCh: 420, gAB: true,  gCD: true,  dur: 0.40, title: 'ขึ้นถึง L2 ใน 3.7 วินาที!', note: 'เร็วกว่า BR/03 2.6×', beam: 'normal' },
+    ],
+  },
+};
+
+const el = {
+  cv: document.getElementById('cv'),
+  title: document.getElementById('sceneTitle'),
+  sub: document.getElementById('sceneSub'),
+  tabs: Array.from(document.querySelectorAll('.tab-btn')),
+  modeChip: document.getElementById('modeChip'),
+  cgChip: document.getElementById('cgChip'),
+  viewAngleTxt: document.getElementById('viewAngleTxt'),
+  vPairs: document.getElementById('vPairs'),
+  vSpan: document.getElementById('vSpan'),
+  vH: document.getElementById('vH'),
+  vL: document.getElementById('vL'),
+  vW: document.getElementById('vW'),
+  vM: document.getElementById('vM'),
+  vMargin: document.getElementById('vMargin'),
+  chkBox: document.getElementById('chkBox'),
+  chkStartBox: document.getElementById('chkStartBox'),
+  chkMaxBox: document.getElementById('chkMaxBox'),
+  chkCG: document.getElementById('chkCG'),
+  chkBlue: document.getElementById('chkBlue'),
+  slider: document.getElementById('slider'),
+  phaseTitle: document.getElementById('phaseTitle'),
+  phaseNote: document.getElementById('phaseNote'),
+  timeTxt: document.getElementById('timeTxt'),
+  btnPrev: document.getElementById('btnPrev'),
+  btnPlay: document.getElementById('btnPlay'),
+  btnNext: document.getElementById('btnNext'),
+  btnReset: document.getElementById('btnReset'),
+  spdBtns: Array.from(document.querySelectorAll('.spd')),
+  camBtns: Array.from(document.querySelectorAll('.cam-btn')),
+  btnExport: document.getElementById('btnExport'),
+};
+
+const ctx = el.cv.getContext('2d');
+
+const st = {
+  sceneId: 's1',
+  time: 0,
+  playing: true,
+  speed: 1,
+  lastTs: null,
+  yaw: -0.62,   // rad
+  pitch: 0.42,  // rad
+  dist: 2350,
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+  exporting: false,
+};
+
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function totalDur(sc) {
+  return sc.keyframes.slice(1).reduce((s, k) => s + k.dur, 0);
+}
+function segStarts(sc) {
+  const arr = [0];
+  let sum = 0;
+  for (let i = 1; i < sc.keyframes.length; i++) {
+    sum += sc.keyframes[i].dur;
+    arr.push(sum);
+  }
+  return arr;
+}
+function sample(sc, time) {
+  const kfs = sc.keyframes;
+  const starts = segStarts(sc);
+  const tot = starts[starts.length - 1];
+  const t = Math.max(0, Math.min(tot, time));
+  let i = 0;
+  if (t >= tot) i = kfs.length - 2;
+  else while (i < kfs.length - 2 && t >= starts[i + 1]) i++;
+  const a = kfs[i], b = kfs[i + 1];
+  const u = b.dur > 0 ? Math.min(1, Math.max(0, (t - starts[i]) / b.dur)) : 1;
+  const e = ease(u);
+  const xCh = lerp(a.xCh, b.xCh, e), yCh = lerp(a.yCh, b.yCh, e);
+  return {
+    xAB: lerp(a.xAB, b.xAB, e), yAB: lerp(a.yAB, b.yAB, e),
+    xCD: lerp(a.xCD, b.xCD, e), yCD: lerp(a.yCD, b.yCD, e),
+    xCh, yCh,
+    xArm: lerp(a.xArm ?? a.xCh, b.xArm ?? b.xCh, e),
+    yArm: lerp(a.yArm ?? a.yCh + 55, b.yArm ?? b.yCh + 55, e),
+    xBox: lerp(a.xBox ?? a.xCh, b.xBox ?? b.xCh, e),
+    yBox: lerp(a.yBox ?? a.yCh + 55, b.yBox ?? b.yCh + 55, e),
+    clampGap: lerp(a.clampGap ?? 350, b.clampGap ?? 350, e),
+    gAB: a.gAB && b.gAB, gCD: a.gCD && b.gCD,
+    title: b.title, note: b.note, beam: b.beam, total: tot,
+  };
+}
+function floorY(steps, x) {
+  for (const s of steps) if (x <= s.xMax) return s.y;
+  return 0;
+}
+function physics(sc, pose, hasBox) {
+  const showB = hasBox || sc.id === 'grip';
+  const mTot = MECH.M_CH + MECH.M_BEAM + MECH.M_AB + MECH.M_CD + (showB ? MECH.M_GRIP + MECH.M_BOX : 0);
+  const xCG = (
+    MECH.M_CH * pose.xCh +
+    MECH.M_BEAM * ((pose.xAB + pose.xCD) / 2) +
+    MECH.M_AB * pose.xAB + MECH.M_CD * pose.xCD +
+    (showB ? MECH.M_GRIP * ((pose.xCh + pose.xArm) / 2) + MECH.M_BOX * pose.xBox : 0)
+  ) / mTot;
+  const yCG = (
+    MECH.M_CH * (pose.yCh + 30) +
+    MECH.M_BEAM * (pose.yCh + 20) +
+    MECH.M_AB * (pose.yAB + 40) + MECH.M_CD * (pose.yCD + 40) +
+    (showB ? MECH.M_GRIP * (pose.yArm + 110) + MECH.M_BOX * (pose.yBox + 175) : 0)
+  ) / mTot;
+
+  const gxs = [];
+  if (pose.gAB) gxs.push(pose.xAB - 80, pose.xAB + 80);
+  if (pose.gCD) gxs.push(pose.xCD - 80, pose.xCD + 80);
+  const minX = Math.min(...gxs), maxX = Math.max(...gxs);
+  const margin = Math.min(xCG - minX, maxX - xCG);
+  const span = Math.round(pose.xCD - pose.xAB);
+  const extL = Math.round(span + 240);
+  const topY = Math.max(
+    pose.yAB + 40 + MECH.MAST_LEN,
+    pose.yCD + 40 + MECH.MAST_LEN,
+    showB ? pose.yBox + MECH.BOX : pose.yCh + MECH.CHASSIS_H
+  );
+  return { mTot, xCG, yCG, minX, maxX, margin, span, extL, topY, showB };
+}
+
+// === Pure Zero-Dependency 3D CAD Renderer (Lambert Shaded + Painter Sort) ===
+function norm(v) {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+function cross(a, b) {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+const SUN = norm([-0.45, 0.85, -0.52]);
+
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function shadeColor(rgb, nrm) {
+  const amb = 0.56;
+  const dif = Math.max(0, dot(norm(nrm), SUN)) * 0.44;
+  const f = Math.min(1.08, amb + dif);
+  return `rgb(${Math.round(rgb[0] * f)},${Math.round(rgb[1] * f)},${Math.round(rgb[2] * f)})`;
+}
+
+function makeCamera(target, yaw, pitch, dist, W, H) {
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  // Camera eye in world space
+  const eye = [
+    target[0] + dist * cp * sy,
+    target[1] + dist * sp,
+    target[2] + dist * cp * cy,
+  ];
+  const fwd = norm(sub(target, eye));
+  const worldUp = [0, 1, 0];
+  let right = cross(fwd, worldUp);
+  if (Math.hypot(...right) < 1e-4) right = [1, 0, 0];
+  else right = norm(right);
+  const up = norm(cross(right, fwd));
+  const fov = Math.min(W, H) * 1.18;
+
+  return {
+    eye,
+    project(pt) {
+      const v = sub(pt, eye);
+      const x = dot(v, right);
+      const y = dot(v, up);
+      const z = dot(v, fwd);
+      if (z < 30) return null;
+      const s = fov / z;
+      return { sx: W / 2 + x * s, sy: H / 2 - y * s, z };
+    },
+  };
+}
+
+function addBox(faces, x0, x1, y0, y1, z0, z1, hex, stroke = 'rgba(15,23,42,0.45)', alpha = 1) {
+  const rgb = Array.isArray(hex) ? hex : hexToRgb(hex);
+  const p = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+  ];
+  const quads = [
+    { idx: [0, 1, 2, 3], n: [0, 0, -1] }, // near (-Z)
+    { idx: [5, 4, 7, 6], n: [0, 0, 1] },  // far (+Z)
+    { idx: [4, 0, 3, 7], n: [-1, 0, 0] }, // left (-X)
+    { idx: [1, 5, 6, 2], n: [1, 0, 0] },  // right (+X)
+    { idx: [3, 2, 6, 7], n: [0, 1, 0] },  // top (+Y)
+    { idx: [4, 5, 1, 0], n: [0, -1, 0] }, // bottom (-Y)
+  ];
+  for (const q of quads) {
+    faces.push({ pts: q.idx.map((i) => p[i]), n: q.n, rgb, stroke, alpha });
+  }
+}
+
+function addCylZ(faces, cx, cy, z0, z1, r, segs, hex, stroke = 'rgba(15,23,42,0.5)') {
+  const rgb = Array.isArray(hex) ? hex : hexToRgb(hex);
+  const frontPts = [], backPts = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    frontPts.push([x, y, z0]);
+    backPts.push([x, y, z1]);
+  }
+  // Caps
+  faces.push({ pts: frontPts, n: [0, 0, -1], rgb, stroke, alpha: 1 });
+  faces.push({ pts: backPts.slice().reverse(), n: [0, 0, 1], rgb, stroke, alpha: 1 });
+  // Sides
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % segs;
+    const midA = ((i + 0.5) / segs) * Math.PI * 2;
+    faces.push({
+      pts: [frontPts[i], frontPts[j], backPts[j], backPts[i]],
+      n: [Math.cos(midA), Math.sin(midA), 0],
+      rgb,
+      stroke: 'rgba(15,23,42,0.2)',
+      alpha: 1,
+    });
+  }
+}
+
+function addCylY(faces, cx, cz, y0, y1, r, segs, hex, stroke = 'rgba(15,23,42,0.45)') {
+  const rgb = Array.isArray(hex) ? hex : hexToRgb(hex);
+  const topPts = [], botPts = [];
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const x = cx + Math.cos(a) * r;
+    const z = cz + Math.sin(a) * r;
+    topPts.push([x, y1, z]);
+    botPts.push([x, y0, z]);
+  }
+  faces.push({ pts: topPts, n: [0, 1, 0], rgb, stroke, alpha: 1 });
+  faces.push({ pts: botPts.slice().reverse(), n: [0, -1, 0], rgb, stroke, alpha: 1 });
+  for (let i = 0; i < segs; i++) {
+    const j = (i + 1) % segs;
+    const midA = ((i + 0.5) / segs) * Math.PI * 2;
+    faces.push({
+      pts: [botPts[i], botPts[j], topPts[j], topPts[i]],
+      n: [Math.cos(midA), 0, Math.sin(midA)],
+      rgb,
+      stroke: 'rgba(15,23,42,0.18)',
+      alpha: 1,
+    });
+  }
+}
+
+function drawWireBox(cam, x0, x1, y0, y1, z0, z1, color, dash = [6, 5], label = '') {
+  const pts = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+  ].map((p) => cam.project(p));
+  const edges = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7],
+  ];
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash(dash);
+  ctx.beginPath();
+  for (const [a, b] of edges) {
+    if (!pts[a] || !pts[b]) continue;
+    ctx.moveTo(pts[a].sx, pts[a].sy);
+    ctx.lineTo(pts[b].sx, pts[b].sy);
+  }
+  ctx.stroke();
+  if (label && pts[3]) {
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.font = "700 11px 'IBM Plex Mono', monospace";
+    ctx.fillText(label, pts[3].sx + 6, pts[3].sy - 6);
+  }
+  ctx.restore();
+}
+
+function render3D(sc, pose, phys) {
+  const W = el.cv.width, H = el.cv.height;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!st.exporting) {
+    const rect = el.cv.getBoundingClientRect();
+    const tw = Math.max(400, Math.round(rect.width * dpr));
+    const th = Math.max(300, Math.round(rect.height * dpr));
+    if (el.cv.width !== tw || el.cv.height !== th) {
+      el.cv.width = tw;
+      el.cv.height = th;
+    }
+  }
+  const cw = el.cv.width, ch = el.cv.height;
+
+  // Clean architectural gradient backdrop
+  const bg = ctx.createLinearGradient(0, 0, 0, ch);
+  bg.addColorStop(0, '#eef2f6');
+  bg.addColorStop(0.62, '#f8fafc');
+  bg.addColorStop(1, '#ffffff');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, cw, ch);
+
+  const cam = makeCamera(sc.camTarget, st.yaw, st.pitch, st.dist, cw, ch);
+  const faces = [];
+
+  // Official ABU Robocon 2027 V1.1 Field Colors (Rulebook pp. 30–31)
+  const isBlue = el.chkBlue.checked;
+  const cGround = isBlue ? [170, 210, 230] : [240, 210, 210];
+  const cStair  = isBlue ? [150, 215, 220] : [235, 180, 160];
+  const cL2     = [190, 190, 185];
+  const cSpot   = [40, 100, 50];
+
+  // 1. Field & Stairs (official 1000 mm stair width!)
+  const STAIR_HZ = 500;
+  for (const s of sc.steps) {
+    const col = s.isFloor
+      ? cGround
+      : s.isL2
+        ? cL2
+        : cStair;
+    const zH = s.isFloor || s.isPlatform ? 620 : STAIR_HZ;
+    addBox(faces, s.xMin, s.xMax, -70, s.y, -zH, zH, col, 'rgba(51,65,85,0.35)');
+  }
+
+  // Green Building Spot (500×500 mm, Rulebook p.9) on L1/L2 platform preview
+  const topPlat = sc.steps.find((s) => s.isPlatform);
+  if (topPlat) {
+    addBox(faces, topPlat.xMax - 650, topPlat.xMax - 150, topPlat.y, topPlat.y + 4, -250, 250, cSpot, 'rgba(20,83,45,0.6)');
+  }
+
+  // 2. Grounded Wheel Support Polygon
+  if (el.chkCG.checked) {
+    const sy = pose.gAB ? pose.yAB : pose.yCD;
+    if (pose.gAB && pose.gCD) {
+      addBox(faces, pose.xAB - 80, pose.xAB + 80, pose.yAB, pose.yAB + 5, -290, 290, '#0d9488', 'rgba(15,118,110,0.8)', 0.55);
+      addBox(faces, pose.xCD - 80, pose.xCD + 80, pose.yCD, pose.yCD + 5, -290, 290, '#0d9488', 'rgba(15,118,110,0.8)', 0.55);
+    } else {
+      addBox(faces, phys.minX - 18, phys.maxX + 18, sy, sy + 6, -295, 295, '#0d9488', 'rgba(15,118,110,0.9)', 0.55);
+    }
+  }
+
+  // 3. Single Horizontal Telescoping Beam (stout profile, zero noodle stretch!)
+  const beamL = Math.min(pose.xAB - 90, pose.xCh - MECH.CHASSIS_HALF_X);
+  const beamR = Math.max(pose.xCD + 90, pose.xCh + MECH.CHASSIS_HALF_X);
+  const railHex = pose.beam !== 'normal' ? '#f97316' : '#0d9488';
+  for (const sgn of [-1, 1]) {
+    const zr = sgn * MECH.RAIL_Z;
+    addBox(faces, beamL, beamR, pose.yCh + 6, pose.yCh + 44, zr - 20, zr + 20, '#cbd5e1', 'rgba(15,23,42,0.55)');
+    addBox(faces, beamL + 8, beamR - 8, pose.yCh + 44, pose.yCh + 54, zr - 12, zr + 12, railHex, 'rgba(15,23,42,0.35)');
+  }
+
+  // 4. Bogies A–B (front, shared single beam) & C–D (rear)
+  function addBogie3D(xMid, yBot, grounded, isFront) {
+    const accent = grounded ? '#0f766e' : '#ea580c';
+    const wColor = grounded ? '#1e293b' : '#c2410c';
+    const axleY = yBot + MECH.WHEEL_R;
+    const mastTop = axleY + MECH.MAST_LEN;
+
+    for (const sgn of [-1, 1]) {
+      const zr = sgn * MECH.RAIL_Z;
+      const zw = sgn * MECH.WHEEL_Z;
+      // Yoke bar tying A–B (or C–D) together as ONE pair
+      addBox(faces, xMid - 96, xMid + 96, axleY - 12, axleY + 12, zr - 14, zr + 14, isFront ? '#0f766e' : '#475569');
+      // 2 vertical columns (360 mm constant hardware length)
+      for (const dx of [-80, 80]) {
+        addBox(faces, xMid + dx - 11, xMid + dx + 11, axleY, mastTop, zr - 11, zr + 11, '#94a3b8');
+        // Guide block collar riding on single beam
+        addBox(faces, xMid + dx - 18, xMid + dx + 18, pose.yCh + 4, pose.yCh + 54, zr - 23, zr + 23, accent);
+        // 3D cylindrical wheel (Ø80 mm)
+        addCylZ(faces, xMid + dx, axleY, zw - MECH.WHEEL_THICK / 2, zw + MECH.WHEEL_THICK / 2, MECH.WHEEL_R, 12, wColor);
+      }
+    }
+    // Cross brace connecting left & right sides of bogie (near beam level? Only inside chassis clearance)
+    addBox(faces, xMid - 12, xMid + 12, pose.yCh + 16, pose.yCh + 36, -MECH.RAIL_Z, MECH.RAIL_Z, isFront ? '#0f766e' : '#475569');
+  }
+  addBogie3D(pose.xCD, pose.yCD, pose.gCD, false);
+  addBogie3D(pose.xAB, pose.yAB, pose.gAB, true);
+
+  // 5. Main Steel Chassis Core + 24V Battery + Hardwired Red E-STOP (Rule 12.2!)
+  addBox(faces,
+    pose.xCh - MECH.CHASSIS_HALF_X, pose.xCh + MECH.CHASSIS_HALF_X,
+    pose.yCh, pose.yCh + MECH.CHASSIS_H,
+    -MECH.CHASSIS_HALF_Z, MECH.CHASSIS_HALF_Z,
+    '#1e293b', 'rgba(15,23,42,0.75)'
+  );
+  // 24V Battery pack accent strip on top deck
+  addBox(faces, pose.xCh - 58, pose.xCh + 58, pose.yCh + MECH.CHASSIS_H, pose.yCh + MECH.CHASSIS_H + 14, -140, 140, '#0f766e');
+  // Hardwired Red Emergency STOP button (Rule 12.2 — clearly visible on robot!)
+  addCylY(faces, pose.xCh + 84, -220, pose.yCh + MECH.CHASSIS_H, pose.yCh + MECH.CHASSIS_H + 22, 18, 10, '#facc15');
+  addCylY(faces, pose.xCh + 84, -220, pose.yCh + MECH.CHASSIS_H + 22, pose.yCh + MECH.CHASSIS_H + 40, 26, 10, '#dc2626');
+
+  // 6. Side-Clamping Box Gripper Arm + Earth Block (350³ • 0.6 kg)
+  if (phys.showB) {
+    const deckY = pose.yCh + MECH.CHASSIS_H;
+    const armX = pose.xArm, armY = pose.yArm;
+    const halfBox = MECH.BOX / 2;
+    const railL = Math.min(pose.xCh - 62, armX - 110);
+    const railR = Math.max(pose.xCh + 62, armX + 110);
+    const padZ = pose.clampGap / 2 + 8;
+    const clamped = pose.clampGap <= 355;
+    const jawCol = clamped ? '#0f766e' : '#ea580c';
+
+    // Support brackets on chassis deck
+    for (const sgn of [-1, 1]) {
+      const bz = sgn * (padZ + 12);
+      addBox(faces, pose.xCh - 24, pose.xCh + 24, deckY, armY + 145, bz - 10, bz + 10, '#475569');
+      // Telescoping horizontal gripper slide rails
+      addBox(faces, railL, railR, armY + 115, armY + 135, bz - 10, bz + 10, '#64748b');
+      // Side clamping cheek pads squeezing the Earth Block from ±Z!
+      addBox(faces, armX - 140, armX + 140, armY + 95, armY + 195, sgn * padZ - 10, sgn * padZ + 10, jawCol);
+    }
+
+    // Cardboard Earth Block (350×350×350 mm, 600 g)
+    addBox(faces,
+      pose.xBox - halfBox, pose.xBox + halfBox,
+      pose.yBox, pose.yBox + MECH.BOX,
+      -halfBox, halfBox,
+      '#e5b47a', 'rgba(120,53,15,0.65)', 0.96
+    );
+    // Tape strip on top of Earth Block
+    addBox(faces, pose.xBox - 28, pose.xBox + 28, pose.yBox + MECH.BOX, pose.yBox + MECH.BOX + 2, -halfBox, halfBox, '#fde68a', 'rgba(180,83,9,0.35)');
+  }
+
+  // Painter's algorithm depth sort (back-to-front)
+  const projected = [];
+  for (const f of faces) {
+    const p2 = f.pts.map((pt) => cam.project(pt));
+    if (p2.some((p) => p === null)) continue;
+    const zAvg = p2.reduce((s, p) => s + p.z, 0) / p2.length;
+    projected.push({ p2, zAvg, f });
+  }
+  projected.sort((a, b) => b.zAvg - a.zAvg);
+
+  for (const item of projected) {
+    const { p2, f } = item;
+    ctx.beginPath();
+    ctx.moveTo(p2[0].sx, p2[0].sy);
+    for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].sx, p2[i].sy);
+    ctx.closePath();
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = shadeColor(f.rgb, f.n);
+    ctx.fill();
+    if (f.stroke) {
+      ctx.strokeStyle = f.stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 7. Official ABU 2027 Rule Dimension Wireframe Boxes
+  if (el.chkStartBox.checked) {
+    const cx = pose.xCh;
+    drawWireBox(cam, cx - 350, cx + 350, 0, 700, -350, 350, '#2563eb', [7, 5], 'START ≤ 700×700×700 (ข้อ 11.5)');
+  }
+  if (el.chkMaxBox.checked) {
+    const cx = (pose.xAB + pose.xCD) / 2;
+    drawWireBox(cam, cx - 700, cx + 700, 0, 1200, -500, 500, '#ea580c', [8, 5], 'MAX ≤ 1400×1000×1200 (ข้อ 11.7)');
+  }
+
+  // 8. Live 3D CG Plumb Line & Crosshair
+  if (el.chkCG.checked) {
+    const pCG = cam.project([phys.xCG, phys.yCG, 0]);
+    const pFl = cam.project([phys.xCG, floorY(sc.steps, phys.xCG), 0]);
+    const safe = phys.margin >= 15;
+    const col = safe ? '#0f766e' : '#dc2626';
+    if (pCG && pFl) {
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pCG.sx, pCG.sy);
+      ctx.lineTo(pFl.sx, pFl.sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(pCG.sx, pCG.sy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.font = "700 12px 'IBM Plex Mono', monospace";
+      ctx.fillText('CG', pCG.sx + 11, pCG.sy + 4);
+      ctx.restore();
+    }
+  }
+
+  // 9. Small 3D Labels for A, B, C, D & E-STOP
+  const labels = [
+    { t: 'A–B เดียว', p: [pose.xAB, Math.max(pose.yAB, pose.yCh) + 410, -MECH.RAIL_Z], c: pose.gAB ? '#0f172a' : '#ea580c' },
+    { t: 'C–D หลัง',  p: [pose.xCD, Math.max(pose.yCD, pose.yCh) + 410, -MECH.RAIL_Z], c: pose.gCD ? '#0f172a' : '#ea580c' },
+    { t: 'E-STOP',    p: [pose.xCh + 84, pose.yCh + MECH.CHASSIS_H + 62, -220], c: '#dc2626' },
+  ];
+  ctx.font = "700 11px 'IBM Plex Mono', 'IBM Plex Sans Thai', monospace";
+  ctx.textAlign = 'center';
+  for (const l of labels) {
+    const pp = cam.project(l.p);
+    if (!pp) continue;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    const w = ctx.measureText(l.t).width + 8;
+    ctx.fillRect(pp.sx - w / 2, pp.sy - 12, w, 16);
+    ctx.fillStyle = l.c;
+    ctx.fillText(l.t, pp.sx, pp.sy);
+  }
+  ctx.textAlign = 'left';
+}
+
+function updateUI() {
+  const sc = SCENARIOS[st.sceneId];
+  const pose = sample(sc, st.time);
+  const phys = physics(sc, pose, el.chkBox.checked);
+
+  render3D(sc, pose, phys);
+
+  el.title.textContent = sc.title;
+  el.sub.textContent = sc.sub;
+  el.phaseTitle.textContent = pose.title;
+  el.phaseNote.textContent = pose.note;
+  el.slider.value = pose.total > 0 ? Math.round((st.time / pose.total) * 1000) : 0;
+  el.timeTxt.textContent = `${st.time.toFixed(1)} / ${pose.total.toFixed(1)} วินาที`;
+  el.viewAngleTxt.textContent = `yaw ${Math.round((st.yaw * 180) / Math.PI)}° pitch ${Math.round((st.pitch * 180) / Math.PI)}°`;
+
+  const gp = [];
+  if (pose.gAB) gp.push('A + B');
+  if (pose.gCD) gp.push('C + D');
+  el.vPairs.textContent = gp.join(' + ');
+  el.vSpan.textContent = `${phys.span} มม.`;
+  el.vH.textContent = `${Math.round(phys.topY)} มม.`;
+  el.vH.className = phys.topY <= MECH.MAX_H ? 'ok' : 'bad';
+  el.vL.textContent = `${phys.extL} มม.`;
+  el.vL.className = phys.extL <= MECH.MAX_L ? 'ok' : 'bad';
+  el.vW.textContent = '600 มม.';
+  el.vM.textContent = `${phys.mTot.toFixed(1)} กก.`;
+  el.vMargin.textContent = `${phys.margin >= 0 ? '+' : ''}${phys.margin.toFixed(1)} มม.`;
+  const safe = phys.margin >= 15;
+  el.vMargin.className = safe ? 'ok' : 'bad';
+  el.cgChip.textContent = safe ? `CG สมดุล • +${phys.margin.toFixed(1)} มม.` : `คำเตือน CG (${phys.margin.toFixed(1)} มม.)`;
+  el.cgChip.className = `chip ${safe ? 'chip--safe' : 'chip--warn'}`;
+  el.modeChip.textContent = pose.beam === 'front' ? 'ยืดคานหน้า A–B' : pose.beam === 'rear' ? 'เลื่อนโครง / เก็บคานหลัง' : 'ฐานปกติ 300 มม.';
+}
+
+function selectScene(id) {
+  st.sceneId = id;
+  st.time = 0;
+  st.lastTs = null;
+  st.dist = SCENARIOS[id].camDist;
+  for (const b of el.tabs) b.setAttribute('aria-selected', String(b.dataset.scene === id));
+  updateUI();
+}
+
+// Events
+el.tabs.forEach((b) => b.addEventListener('click', () => selectScene(b.dataset.scene)));
+el.btnPlay.addEventListener('click', () => {
+  const sc = SCENARIOS[st.sceneId];
+  if (st.time >= totalDur(sc) - 0.02) st.time = 0;
+  st.playing = !st.playing;
+  el.btnPlay.textContent = st.playing ? 'หยุด' : 'เล่น';
+  if (st.playing) st.lastTs = null;
+});
+el.btnReset.addEventListener('click', () => { st.time = 0; st.lastTs = null; updateUI(); });
+el.btnPrev.addEventListener('click', () => {
+  st.playing = false; el.btnPlay.textContent = 'เล่น';
+  const starts = segStarts(SCENARIOS[st.sceneId]);
+  let idx = 0;
+  starts.forEach((s, i) => { if (s <= st.time + 0.05) idx = i; });
+  st.time = starts[Math.max(0, idx - 1)];
+  updateUI();
+});
+el.btnNext.addEventListener('click', () => {
+  st.playing = false; el.btnPlay.textContent = 'เล่น';
+  const starts = segStarts(SCENARIOS[st.sceneId]);
+  let idx = 0;
+  starts.forEach((s, i) => { if (s <= st.time + 0.05) idx = i; });
+  st.time = starts[Math.min(starts.length - 1, idx + 1)];
+  updateUI();
+});
+el.spdBtns.forEach((b) => b.addEventListener('click', () => {
+  st.speed = Number(b.dataset.spd);
+  el.spdBtns.forEach((x) => x.classList.toggle('is-active', x === b));
+}));
+el.slider.addEventListener('input', () => {
+  st.playing = false; el.btnPlay.textContent = 'เล่น';
+  st.time = (Number(el.slider.value) / 1000) * totalDur(SCENARIOS[st.sceneId]);
+  updateUI();
+});
+[el.chkBox, el.chkStartBox, el.chkMaxBox, el.chkCG, el.chkBlue].forEach((c) => c.addEventListener('change', updateUI));
+
+// Camera Orbit + Zoom
+const PRESETS = {
+  iso:   { yaw: -0.62, pitch: 0.42 },
+  side:  { yaw: 0,     pitch: 0.05 },
+  front: { yaw: -1.57, pitch: 0.14 },
+  rear:  { yaw: 1.57,  pitch: 0.14 },
+  top:   { yaw: -0.02, pitch: 1.38 },
+};
+el.camBtns.forEach((b) => b.addEventListener('click', () => {
+  const p = PRESETS[b.dataset.cam];
+  if (p) { st.yaw = p.yaw; st.pitch = p.pitch; updateUI(); }
+}));
+
+el.cv.addEventListener('pointerdown', (e) => {
+  st.dragging = true;
+  st.lastX = e.clientX;
+  st.lastY = e.clientY;
+  el.cv.setPointerCapture(e.pointerId);
+});
+el.cv.addEventListener('pointermove', (e) => {
+  if (!st.dragging) return;
+  const dx = e.clientX - st.lastX;
+  const dy = e.clientY - st.lastY;
+  st.lastX = e.clientX;
+  st.lastY = e.clientY;
+  st.yaw -= dx * 0.008;
+  st.pitch = Math.max(-0.08, Math.min(1.48, st.pitch + dy * 0.007));
+  updateUI();
+});
+el.cv.addEventListener('pointerup', () => { st.dragging = false; });
+el.cv.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  st.dist = Math.max(850, Math.min(4200, st.dist + e.deltaY * 1.4));
+  updateUI();
+}, { passive: false });
+
+// Native MP4 Export from 3D Canvas
+el.btnExport.addEventListener('click', async () => {
+  if (st.exporting) return;
+  const mime = ['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']
+    .find((m) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m));
+  if (!mime) { alert('เบราว์เซอร์นี้ไม่รองรับ MediaRecorder กรุณาใช้ Chrome หรือ Edge'); return; }
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  st.exporting = true;
+  st.playing = false;
+  el.btnPlay.textContent = 'เล่น';
+  el.btnExport.disabled = true;
+  const origW = el.cv.width, origH = el.cv.height, origT = st.time;
+  el.cv.width = 1280; el.cv.height = 720;
+
+  const sc = SCENARIOS[st.sceneId];
+  const dur = totalDur(sc);
+  const stream = el.cv.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
+  const chunks = [];
+  rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+  const stopped = new Promise((r) => { rec.onstop = r; });
+
+  st.time = 0; updateUI();
+  rec.start(100);
+  const t0 = performance.now();
+  while (true) {
+    const w = (performance.now() - t0) / 1000;
+    st.time = Math.min(dur, w);
+    updateUI();
+    el.btnExport.textContent = `กำลังบันทึก ${Math.min(100, Math.round((w / (dur + 0.5)) * 100))}%`;
+    if (w >= dur + 0.5) break;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  rec.stop();
+  await stopped;
+  const blob = new Blob(chunks, { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `BR04-FAST-3D-${st.sceneId}.${ext}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+  el.cv.width = origW; el.cv.height = origH; st.time = origT;
+  st.exporting = false;
+  el.btnExport.disabled = false;
+  el.btnExport.textContent = 'Export MP4 (3D)';
+  updateUI();
+});
+
+function tick(ts) {
+  if (st.playing && !st.exporting) {
+    if (st.lastTs !== null) {
+      const dt = Math.min(0.08, (ts - st.lastTs) / 1000);
+      const tot = totalDur(SCENARIOS[st.sceneId]);
+      st.time += dt * st.speed;
+      if (st.time >= tot) { st.time = tot; st.playing = false; el.btnPlay.textContent = 'เล่น'; }
+      updateUI();
+    }
+    st.lastTs = ts;
+  }
+  requestAnimationFrame(tick);
+}
+
+selectScene('s1');
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

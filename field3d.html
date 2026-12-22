@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BR / 04 FAST — จำลองบนแมพสนามจริง 1:1 (BoxWithHole.glb)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --teal-soft: #d7f0ec;
+      --orange: #ea580c;
+      --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: #0f172a;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+    #app { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .hud-top {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; pointer-events: none; z-index: 10;
+    }
+    .card {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+    .title { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+    .sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+    .badge {
+      font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;
+      color: var(--teal-dark);
+    }
+    .nav-links { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .pill-link {
+      font-size: 0.75rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink);
+      text-decoration: none; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pill-link:hover { background: #e2e8f0; }
+
+    .hud-bottom {
+      position: absolute; bottom: 14px; left: 14px; right: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      pointer-events: none; z-index: 10;
+    }
+    .transport {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+    .t-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .phase-title { font-size: 0.9rem; font-weight: 700; }
+    .phase-note { font-size: 0.76rem; color: var(--muted); }
+    .mono { font-family: var(--font-mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+    .slider { width: 100%; accent-color: var(--teal-dark); cursor: pointer; }
+    .btn-grp { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      appearance: none; font-family: var(--font-sans);
+      font-size: 0.78rem; font-weight: 600;
+      padding: 5px 11px; border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink);
+      cursor: pointer;
+    }
+    .btn:hover { background: #e2e8f0; }
+    .btn--pri { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 68px; }
+    .btn.is-active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark); }
+
+    #dropNotice {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px; padding: 20px 24px;
+      text-align: center; max-width: 420px; z-index: 20;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.3);
+    }
+    #dropNotice[hidden] { display: none; }
+    #dropNotice h2 { margin: 0 0 8px; font-size: 1.05rem; }
+    #dropNotice p { margin: 0 0 14px; font-size: 0.82rem; color: var(--muted); }
+    #fileInput { display: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <div class="hud-top">
+      <div class="card">
+        <h1 class="title">แมพสนามจริง ABU 2027 (11 × 11 ม.) — BR / 04 FAST</h1>
+        <p class="sub" id="mapStatus">กำลังโหลด field.glb (มาตราส่วน 1:1 จาก FreeCAD)...</p>
+        <div class="nav-links">
+          <a href="index.html" class="pill-link">← 2 มิติ</a>
+          <a href="3d.html" class="pill-link">3 มิติ CAD</a>
+          <label class="pill-link" for="fileInput">เลือกไฟล์ .glb</label>
+          <input type="file" id="fileInput" accept=".glb,.gltf" />
+        </div>
+      </div>
+
+      <div class="card" style="text-align:right;">
+        <div class="badge">SCALE 1:1 (mm → m)</div>
+        <div class="sub">ลากหมุน • Scroll ซูม • คลิกขวาเลื่อน</div>
+        <div class="nav-links" style="justify-content:flex-end;">
+          <button type="button" class="pill-link cam-btn" data-cam="follow">ตามหุ่น</button>
+          <button type="button" class="pill-link cam-btn" data-cam="stairs">หน้าบันได</button>
+          <button type="button" class="pill-link cam-btn" data-cam="overview">ทั้งสนาม</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dropNotice" hidden>
+      <h2>โหลดไฟล์ field.glb จาก file:// ไม่สำเร็จ</h2>
+      <p>Chrome บล็อกการดึงไฟล์ข้ามในเครื่องเมื่อเปิดแบบ <code>file://</code> กดปุ่มด้านล่างเพื่อเลือกไฟล์ <strong>field.glb</strong> หรือ <strong>BoxWithHole.glb</strong> ได้ทันทีครับ</p>
+      <label for="fileInput" class="btn btn--pri" style="display:inline-block;cursor:pointer;">เลือกไฟล์ .glb</label>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="transport">
+        <input type="range" id="slider" class="slider" min="0" max="1000" value="0" />
+        <div class="t-row">
+          <div>
+            <div class="phase-title" id="phaseTitle">จุดเริ่มต้น: หน้าบันได Red Side (Left_Ramp_Stairs)</div>
+            <div class="phase-note" id="phaseNote">ขนาดสนามจริง 11,000 × 11,000 มม. • L1 +600 มม. • L2 +900 มม.</div>
+          </div>
+          <div class="mono" id="timeTxt">0.0 / 0.0 วินาที</div>
+        </div>
+        <div class="t-row">
+          <div class="btn-grp">
+            <button type="button" class="btn btn--pri" id="btnPlay">หยุด</button>
+            <button type="button" class="btn" id="btnReset">เริ่มใหม่</button>
+            <button type="button" class="btn spd" data-spd="0.5">0.5×</button>
+            <button type="button" class="btn spd is-active" data-spd="1">1×</button>
+            <button type="button" class="btn spd" data-spd="2">2×</button>
+            <button type="button" class="btn" id="btnCopyDebug">คัดลอกค่าท่าทาง</button>
+          </div>
+          <div class="mono" id="poseReadout">พิกัด (mm): X=2000 Y=2200 Z=0</div>
+        </div>
+        <div class="mono" id="debugReadout" style="font-size:0.72rem;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;line-height:1.45;">กำลังเตรียมค่าท่าทาง...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // === Renderer & Scene (1 Three.js unit = 1 meter = 1000 mm) ===
+    const app = document.getElementById('app');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
+    app.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#eef2f6');
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 80);
+    camera.position.set(1.2, 4.2, 2.2);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(3.2, 0.4, -4.5);
+
+    // Bright studio-style lighting so the entire GLB field is crisp and clear
+    scene.add(new THREE.HemisphereLight('#ffffff', '#cbd5e1', 1.75));
+    const sun = new THREE.DirectionalLight('#ffffff', 1.55);
+    sun.position.set(8, 16, 10);
+    sun.castShadow = true;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight('#f8fafc', 0.8);
+    fill.position.set(-8, 10, -10);
+    scene.add(fill);
+
+    // Helper: Convert FreeCAD coordinates (X, Y, Z up, mm) -> Three.js (x=X/1000, y=Z/1000, z=-Y/1000)
+    const fc = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
+
+    // === Load field.glb & Auto-Normalize Exact 11,000 × 11,000 mm Scale ===
+    const fieldGroup = new THREE.Group();
+    scene.add(fieldGroup);
+    const mapStatus = document.getElementById('mapStatus');
+    const dropNotice = document.getElementById('dropNotice');
+    const loader = new GLTFLoader();
+
+    function applyFieldModel(gltf, label) {
+      fieldGroup.clear();
+      const root = gltf.scene;
+      // Compute bounding box to auto-align scale (mm -> m) and origin (0..11, 0..11)
+      const box = new THREE.Box3().setFromObject(root);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      // If exported in mm (~11000 wide), scale by 0.001 to convert to meters
+      const maxHoriz = Math.max(size.x, size.z);
+      if (maxHoriz > 500) {
+        root.scale.setScalar(0.001);
+      } else if (maxHoriz > 50) {
+        root.scale.setScalar(0.1);
+      }
+      // Re-measure and seat Floor top at y ≈ 0 (Floor is -50..0 mm in FreeCAD)
+      const b2 = new THREE.Box3().setFromObject(root);
+      root.position.x -= b2.min.x;
+      root.position.y -= b2.min.y + 0.05; // floor thickness 50 mm
+      root.position.z -= b2.max.z;        // map Y=0..11000 -> z=0..-11
+      fieldGroup.add(root);
+
+      const s2 = new THREE.Vector3();
+      new THREE.Box3().setFromObject(fieldGroup).getSize(s2);
+      mapStatus.textContent = `โหลด ${label} สำเร็จ • ขนาดจริง ${s2.x.toFixed(2)} × ${s2.z.toFixed(2)} × ${s2.y.toFixed(2)} ม. (1:1)`;
+      dropNotice.hidden = true;
+    }
+
+    loader.load(
+      './field.glb',
+      (gltf) => applyFieldModel(gltf, 'field.glb'),
+      undefined,
+      () => {
+        mapStatus.textContent = 'รอเลือกไฟล์ field.glb / BoxWithHole.glb';
+        dropNotice.hidden = false;
+      }
+    );
+
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      loader.load(url, (gltf) => {
+        applyFieldModel(gltf, f.name);
+        URL.revokeObjectURL(url);
+      });
+    });
+
+    // === Build Exact-Scale 1:1 BR / 03+04 Hybrid Robot (4 tall columns A,B,C,D + sliding A–B + box inside!) ===
+    const robot = new THREE.Group();
+    scene.add(robot);
+
+    const matSteel = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.4 });
+    const matRail  = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.3, metalness: 0.65 });
+    const matTeal  = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.38, metalness: 0.25 });
+    const matWheel = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 });
+    const matBox   = new THREE.MeshStandardMaterial({ color: '#e5b47a', roughness: 0.9 });
+    const matRed   = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 });
+
+    // Single Sliding Beam Left & Right Rails (length dynamically scaled in animation!)
+    const beamMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
+    const beamMeshR = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
+    robot.add(beamMeshL, beamMeshR);
+
+    // Main Chassis Core (low-profile side deck matching BR / 03!)
+    const chassis = new THREE.Group();
+    const chBody = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.042, 0.20), matSteel);
+    const chBat  = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.016, 0.12), matTeal);
+    chBat.position.y = 0.029;
+    const eStop  = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.032, 12), matRed);
+    eStop.position.set(0.21, 0.038, 0.07);
+    chassis.add(chBody, chBat, eStop);
+    robot.add(chassis);
+
+    // Static waiting Earth Block sitting cleanly IN FRONT of BR on Left_Landing (Y=4500+340=4840)!
+    const waitingBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
+    waitingBox.position.copy(fc(2000, 4840, 600 + 175));
+    scene.add(waitingBox);
+
+    // Side-clamping Gripper + Earth Block (350³ mm) attached visibly via rails & support posts to chassis!
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
+    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
+    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
+    const gripRailL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
+    const gripRailR = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
+    const gripPostL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
+    const gripPostR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
+    const boxGrp = new THREE.Group();
+    jawL.position.set(-0.188, 0.175, 0);
+    jawR.position.set( 0.188, 0.175, 0);
+    gripRailL.position.set(-0.205, 0.175, 0);
+    gripRailR.position.set( 0.205, 0.175, 0);
+    gripPostL.position.set(-0.205, 0.085, 0);
+    gripPostR.position.set( 0.205, 0.085, 0);
+    boxMesh.position.y = 0.175;
+    boxGrp.add(boxMesh, jawL, jawR, gripRailL, gripRailR, gripPostL, gripPostR);
+    robot.add(boxGrp);
+
+    // 4-Column Vertical Lift Bogies (tall hatched columns A, B, C, D + teal collar caps like BR/03!)
+    function makeBogie(matColor) {
+      const g = new THREE.Group();
+      const wGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.038, 16);
+      wGeo.rotateZ(Math.PI / 2);
+      for (const sx of [-0.278, 0.278]) {
+        for (const dz of [-0.08, 0.08]) {
+          const w = new THREE.Mesh(wGeo, matWheel);
+          w.position.set(sx, 0.04, dz);
+          g.add(w);
+          // Tall vertical column (520 mm like BR/03!)
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.52, 0.026), matRail);
+          col.position.set(sx * 0.83, 0.30, dz);
+          g.add(col);
+          // Teal top cap ring
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.016, 0.034), matTeal);
+          cap.position.set(sx * 0.83, 0.565, dz);
+          g.add(cap);
+          // Teal guide collar riding along beam
+          const collar = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.056, 0.046), matTeal);
+          collar.position.set(sx * 0.83, 0.14, dz);
+          g.add(collar);
+        }
+        const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.024, 0.19), matColor);
+        yoke.position.set(sx * 0.83, 0.04, 0);
+        g.add(yoke);
+      }
+      return g;
+    }
+    const bogieAB = makeBogie(matTeal);
+    const bogieCD = makeBogie(matSteel);
+    robot.add(bogieAB, bogieCD);
+
+    // === Step-by-Step Smooth Mission Path (Exact FreeCAD Coordinates, mm) ===
+    // 1. Approach -> 2. Lift A–B -> 3. Extend & place A–B -> 4. Shift chassis -> 5. Lift C–D -> 6. Pull onto step
+    const KEYS = [
+      { dur: 0,    x: 2000, y: 1950, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    title: 'เริ่มต้น • หน้าบันได Red Side', note: 'ฐานปกติ 300 มม. (CG กลางฐาน)' },
+      { dur: 0.9,  x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    title: 'เข้าชิดฐานบันได (Left_Ramp_Stairs)', note: 'เตรียมเลื่อนโครงหลักถ่วงหลังเหนือ C–D' },
+      // Jump 1: shift chassis over CD -> lift AB -> extend AB to Step 2 -> lower -> shift chassis over AB -> pull CD to Step 1
+      { dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  title: 'เลื่อนโครงถ่วงหลังเหนือ C–D + ดันสูง +325', note: 'CG อยู่เหนือฐานหลัง C–D แล้ว (ไม่คว่ำหน้า!)' },
+      { dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ข้ามขั้น 1 • ยกคู่ A–B พ้นขั้น 2 (+325)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
+      { dur: 0.65, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ข้ามขั้น 1 • ยืดคาน A–B ถึงขั้น 2 (Y=3250)', note: 'โครงหนักยังถ่วงอยู่เหนือ C–D ไม่คว่ำหน้า!' },
+      { dur: 0.30, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขั้น 2 (+300 มม.)', note: 'ครบ 8 ล้อรับน้ำหนักคนละขั้น' },
+      { dur: 0.50, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B', note: 'ถ่ายมวลขึ้นขั้น 2 ก่อนยกคู่หลัง' },
+      { dur: 0.45, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D พ้นขั้น 1 (+175 มม.)', note: 'CG ปลอดภัยเหนือคู่ A–B (ไม่หงายหลัง!)' },
+      { dur: 0.55, x: 2000, y: 3100, z: 155, yaw: 0,     span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ดึงคู่ C–D ขึ้นขั้น 1 (+150) + ถ่วงหลัง', note: 'C–D อยู่ขั้น 1 • A–B อยู่ขั้น 2' },
+      // Jump 2: AB Step 2 -> Step 3 (+450), CD Step 1 -> Step 2 (+300)
+      { dur: 0.45, x: 2000, y: 3100, z: 155, yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ยกคู่ A–B พ้นขั้น 3 (+480 มม.)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
+      { dur: 0.55, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ยืดคาน A–B ถึงขั้น 3 (Y=3550)', note: 'โครงหลักยังถ่วงเหนือ C–D' },
+      { dur: 0.30, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขั้น 3 (+450 มม.)', note: 'A–B ขั้น 3 • C–D ขั้น 1' },
+      { dur: 0.50, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B', note: 'ถ่ายมวลขึ้นขั้น 3' },
+      { dur: 0.45, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D พ้นขั้น 2 (+330 มม.)', note: 'ยกสูงพ้นขอบขั้น 2 ก่อนดึงเข้า (ไม่ทะลุบันได!)' },
+      { dur: 0.55, x: 2000, y: 3400, z: 305, yaw: 0,     span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ดึงคู่ C–D ขึ้นขั้น 2 (+300 มม.)', note: 'C–D ขั้น 2 • A–B ขั้น 3 (พ้นขอบแล้ว)' },
+      // Jump 3: AB Step 3 -> Left_Landing (+600), CD skips Step 3 straight onto Left_Landing!
+      { dur: 0.45, x: 2000, y: 3400, z: 305, yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ยกคู่ A–B พ้น Left_Landing (+630)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
+      { dur: 0.60, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ยืดคาน A–B ขึ้น Left_Landing (Y=3850)', note: 'C–D อยู่ขั้น 2 (Y=3250 • พ้นผนังขั้น 3 30 มม.!)' },
+      { dur: 0.30, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขอบ L1 (+605)', note: 'C–D ไม่ทะลุขั้น 3 แล้ว' },
+      { dur: 0.50, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B บน L1', note: 'ถ่ายมวลทั้งหมดขึ้น L1' },
+      { dur: 0.50, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 325, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D ข้ามขั้น 3 ขึ้น L1 (+630)', note: 'CG ปลอดภัยเหนือ A–B บน L1' },
+      // 1) Empty gripper extends to waitingBox (Y=4840) -> 2) Clamps & retracts to center (no teleport!)
+      { dur: 0.70, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 0, pick: 0.0, title: 'ถึง Left_Landing (Transfer Area)', note: 'กล่องวางรออยู่ด้านหน้า (Y=4840) • เตรียมยื่นแขนคีบ' },
+      { dur: 0.45, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 0, pick: 1.0, title: 'ยื่นแขนคีบเปล่าไปถึงกล่อง (Y=4840)', note: 'แขนคีบคร่อม Earth Block พอดีเป๊ะ' },
+      { dur: 0.50, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, pick: 0.0, title: 'หนีบกล่อง & ดึงกลับกลางฐาน (Y=4500)', note: 'ไม่วาป • พร้อมหมุนตัวเข้าสู่ Tier1_RedSide' },
+      { dur: 0.80, x: 2000, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'หมุนตัว 90° เข้าสู่ Tier1_RedSide', note: 'หลบขอบ Tier1_Border_Wall 100%' },
+      { dur: 1.20, x: 3250, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'วิ่งผ่านช่องเปิดเข้าพื้น L1', note: 'พ้นแนวขอบ Tier1_Border_Wall' },
+      { dur: 1.00, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'เข้าชิดขอบ Tier2_Center (Y=5500)', note: 'เตรียมถ่วงหลังขึ้นขอบ +300 มม.' },
+      // Tier 2 (+900 mm)
+      { dur: 0.45, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'เลื่อนโครงถ่วงหลังเหนือ C–D + ดันสูง +930', note: 'ไม่คว่ำหน้าตอนยก A–B!' },
+      { dur: 0.50, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • ยกคู่ A–B พ้นขอบ (+930)', note: 'ระยะชักเสาคู่ C–D = 325 มม.' },
+      { dur: 0.55, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • ขับคู่ C–D ส่ง A–B ข้ามขอบ L2', note: 'CG อยู่เหนือฐานหลัง C–D' },
+      { dur: 0.30, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • วางคู่ A–B บน Tier2_Center (+905)', note: '8 ล้อรับน้ำหนัก' },
+      { dur: 0.45, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -180, carried: 1, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B บน L2', note: 'ถ่ายมวลทั้งหมดขึ้น L2' },
+      { dur: 0.45, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 325, hChOff: 325, chOff: -180, carried: 1, title: 'ขึ้น L2 • ยกคู่ C–D พ้นขอบ L2 (+930)', note: 'ไม่หงายหลังตอนยก C–D!' },
+      { dur: 0.70, x: 4450, y: 5500, z: 905, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'เสร็จขึ้น L2 • ครบ 8 ล้อบน Tier2_Center (+905)', note: 'เตรียมหมุนอยู่กับที่ไปหา Green_Corner_Pad' },
+      // 1) Turn in place -> 2) Drive straight to pad -> 3) Extend & release Earth Block dead-center on (4250, 4250, 900)
+      { dur: 0.65, x: 4450, y: 5500, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0,   title: 'หมุนตัวอยู่กับที่หันเข้าหา Green_Corner_Pad', note: 'หมุนจาก -90° → -180° ที่ (X=4450, Y=5500)' },
+      { dur: 1.00, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0,   title: 'เดินหน้าตรงเข้าชิดจุดวาง Green_Corner_Pad', note: 'ถึงหน้าจุดวาง (เป้ากล่อง X=4250, Y=4250, Z=+900)' },
+      { dur: 0.55, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0.6, title: 'ยื่นแขนคีบและลด Earth Block ลงบน Green_Corner_Pad', note: 'กล่องลงกลางแผ่นพอดี (X=4250, Y=4250)' },
+      { dur: 0.45, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 1.0, title: 'ปล่อยกล่องสำเร็จ! (+20 คะแนนบน L2)', note: 'Earth Block ตั้งกลาง Green_Corner_Pad เป๊ะ!' },
+    ];
+    const starts = [0];
+    let tot = 0;
+    for (let i = 1; i < KEYS.length; i++) { tot += KEYS[i].dur; starts.push(tot); }
+
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    // Fast O(1) analytic height matching exact FreeCAD table (zero per-frame raycast lag!)
+    function sampleFieldSurfaceY(wx, wz, fallbackY) {
+      const x = wx * 1000;
+      const y = -wz * 1000;
+      if (x >= 4000 && x <= 7000 && y >= 4000 && y <= 7000) return 0.9; // Tier2_Center
+      if (x >= 2500 && x <= 8500 && y >= 2500 && y <= 8500) return 0.6; // Tier1
+      if (x >= 1500 && x <= 2500 && y >= 4000 && y <= 5000) return 0.6; // Left_Landing
+      if (x >= 1500 && x <= 2500 && y >= 2800 && y < 4000) {
+        const frac = Math.min(1, Math.max(0, (y - 2800) / 1200));
+        return Math.round(frac * 4) * 0.15;
+      }
+      return fallbackY >= 0 ? fallbackY : 0;
+    }
+
+    let time = 0, playing = true, speed = 1, lastTs = null, followCam = false;
+    let curYAB = 0, curYCD = 0, curHCh = 0.12;
+    const slider = document.getElementById('slider');
+    const btnPlay = document.getElementById('btnPlay');
+    const phaseTitle = document.getElementById('phaseTitle');
+    const phaseNote = document.getElementById('phaseNote');
+    const timeTxt = document.getElementById('timeTxt');
+    const poseReadout = document.getElementById('poseReadout');
+    const debugReadout = document.getElementById('debugReadout');
+    const btnCopyDebug = document.getElementById('btnCopyDebug');
+    let lastDebugText = '';
+
+    function updateRobot(t) {
+      let i = 0;
+      if (t >= tot) i = KEYS.length - 2;
+      else while (i < KEYS.length - 2 && t >= starts[i + 1]) i++;
+      const a = KEYS[i], b = KEYS[i + 1];
+      const u = b.dur > 0 ? Math.min(1, Math.max(0, (t - starts[i]) / b.dur)) : 1;
+      const e = ease(u);
+
+      const x = lerp(a.x, b.x, e);
+      const y = lerp(a.y, b.y, e);
+      const zFallback = lerp(a.z, b.z, e) / 1000;
+      const yaw = lerp(a.yaw, b.yaw, e);
+      const span = lerp(a.span, b.span, e) / 1000;
+      const abOff = lerp(a.abOff, b.abOff, e) / 1000;
+      const cdOff = lerp(a.cdOff, b.cdOff, e) / 1000;
+      const hChOff = lerp(a.hChOff, b.hChOff, e) / 1000;
+
+      const yAB = lerp(a.z + a.abOff, b.z + b.abOff, e) / 1000;
+      const yCD = lerp(a.z + a.cdOff, b.z + b.cdOff, e) / 1000;
+      const hCh = lerp(a.z + a.hChOff, b.z + b.hChOff, e) / 1000;
+      const chOff = lerp(a.chOff ?? 0, b.chOff ?? 0, e) / 1000;
+      const place = lerp(a.place ?? 0, b.place ?? 0, e);
+      const pick = lerp(a.pick ?? 0, b.pick ?? 0, e);
+      const isCarried = (b.carried ?? 0) >= 0.5;
+
+      const basePos = fc(x, y, 0);
+      robot.position.set(basePos.x, 0, basePos.z);
+      robot.rotation.y = yaw;
+
+      bogieAB.position.set(0, yAB, -span / 2);
+      bogieCD.position.set(0, yCD,  span / 2);
+      chassis.position.set(0, hCh + 0.027, chOff);
+      // Gripper arms & rails stay ALWAYS visible; only the box itself toggles!
+      boxGrp.visible = true;
+      boxMesh.visible = isCarried;
+      waitingBox.visible = !isCarried;
+      // Gripper slides forward to pick up at Left_Landing or deposit on Green_Corner_Pad
+      const slideAmt = place > 0 ? Math.min(1, place / 0.6) : pick;
+      const boxSlideZ = slideAmt > 0 ? lerp(chOff, -0.34, slideAmt) : chOff;
+      const boxDropY = place > 0.35
+        ? lerp(hCh + 0.055, 0.902, Math.min(1, (place - 0.35) / 0.35))
+        : pick > 0
+          ? lerp(hCh + 0.055, 0.602, pick * 0.6)
+          : hCh + 0.055;
+      const jawOpen = place > 0.7 ? lerp(0.185, 0.225, (place - 0.7) / 0.3) : pick > 0.6 ? lerp(0.185, 0.22, (pick - 0.6) / 0.4) : 0.185;
+      boxGrp.position.set(0, boxDropY, boxSlideZ);
+      jawL.position.x = -jawOpen;
+      jawR.position.x =  jawOpen;
+
+      const beamLen = Math.max(span + 0.22, Math.abs(chOff) * 2 + 0.22);
+      beamMeshL.scale.z = beamLen / 0.60;
+      beamMeshR.scale.z = beamLen / 0.60;
+      beamMeshL.position.set(-0.23, hCh + 0.025, 0);
+      beamMeshR.position.set( 0.23, hCh + 0.025, 0);
+
+      slider.value = Math.round((t / tot) * 1000);
+      phaseTitle.textContent = b.title;
+      phaseNote.textContent = b.note;
+      timeTxt.textContent = `${t.toFixed(1)} / ${tot.toFixed(1)} วินาที`;
+      poseReadout.textContent = `พิกัด (mm): X=${Math.round(x)} Y=${Math.round(y)} Z=${Math.round(Math.max(yAB, yCD) * 1000)}`;
+      lastDebugText =
+        `[t=${t.toFixed(2)}s/${tot.toFixed(2)}s | step=${i + 1}/${KEYS.length - 1} "${b.title}"] ` +
+        `base=(X:${Math.round(x)}, Y:${Math.round(y)}, Z_ref:${Math.round(lerp(a.z, b.z, e))}) yaw=${Math.round((yaw * 180) / Math.PI)}° | ` +
+        `span=${Math.round(span * 1000)}mm beamLen=${Math.round(beamLen * 1000)}mm | ` +
+        `yAB=${Math.round(yAB * 1000)}mm yCD=${Math.round(yCD * 1000)}mm hCh=${Math.round(hCh * 1000)}mm | ` +
+        `cam=(${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)})`;
+      debugReadout.textContent = lastDebugText;
+
+      if (followCam) {
+        controls.target.lerp(new THREE.Vector3(basePos.x, hCh + 0.25, basePos.z), 0.12);
+      }
+    }
+
+    // UI Controls
+    btnPlay.addEventListener('click', () => {
+      if (time >= tot - 0.02) time = 0;
+      playing = !playing;
+      btnPlay.textContent = playing ? 'หยุด' : 'เล่น';
+      if (playing) lastTs = null;
+    });
+    document.getElementById('btnReset').addEventListener('click', () => { time = 0; lastTs = null; updateRobot(0); });
+    btnCopyDebug.addEventListener('click', () => {
+      if (!lastDebugText) return;
+      navigator.clipboard?.writeText(lastDebugText);
+      const orig = btnCopyDebug.textContent;
+      btnCopyDebug.textContent = 'คัดลอกแล้ว ✓';
+      setTimeout(() => { btnCopyDebug.textContent = orig; }, 1200);
+    });
+    slider.addEventListener('input', () => {
+      playing = false; btnPlay.textContent = 'เล่น';
+      time = (Number(slider.value) / 1000) * tot;
+      updateRobot(time);
+    });
+    document.querySelectorAll('.spd').forEach((b) => b.addEventListener('click', () => {
+      speed = Number(b.dataset.spd);
+      document.querySelectorAll('.spd').forEach((x) => x.classList.toggle('is-active', x === b));
+    }));
+    document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => {
+      const m = b.dataset.cam;
+      followCam = m === 'follow';
+      if (m === 'stairs') { camera.position.set(0.4, 2.2, -0.5); controls.target.set(2.2, 0.35, -3.5); }
+      else if (m === 'overview') { camera.position.set(5.5, 11.5, 3.8); controls.target.set(5.5, 0.3, -5.5); }
+      else if (m === 'follow') { camera.position.set(robot.position.x - 1.8, robot.position.y + 1.5, robot.position.z + 1.8); }
+    }));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      if (playing) {
+        if (lastTs !== null) {
+          time += Math.min(0.08, (ts - lastTs) / 1000) * speed;
+          if (time >= tot) { time = tot; playing = false; btnPlay.textContent = 'เล่น'; }
+        }
+        lastTs = ts;
+      }
+      updateRobot(time);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    updateRobot(0);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

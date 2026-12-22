@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BR / 04 — แบบจำลองหุ่นยนต์ชุดคานเดียวเลื่อนหน้า–หลัง A–B (ABU 2027)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header matching BR/02 & BR/03 engineering sheet layout -->
+    <header class="sheet-header">
+      <div class="sheet-header__left">
+        <h1 class="sheet-title" id="sceneTitle">ABU 2027 / พื้นสนามขึ้น L1</h1>
+        <p class="sheet-subtitle" id="sceneSubtitle">บันได 4 ขั้น • สูงขั้นละ 150 • ลึก 300 / หน่วย มม.</p>
+      </div>
+      <div class="sheet-header__right">
+        <span class="sheet-code">BR / 04 FAST</span>
+        <span class="sheet-tag">คานเดียว A–B • กฎ ABU 2027 V1.1</span>
+        <a href="3d.html" class="header-3d-link">ดูหุ่นยนต์ 3 มิติ (3D) ↗</a>
+        <a href="field3d.html" class="header-3d-link" style="background:var(--teal-dark);">ดูบนแมพสนามจริง (GLB) ↗</a>
+      </div>
+    </header>
+
+    <!-- Single-row Accessible Tabs -->
+    <div class="tabs-bar">
+      <div role="tablist" aria-label="เลือกฉากจำลองการขึ้นบันได" class="tablist" id="sceneTabs">
+        <button type="button" role="tab" id="tab-s1" aria-selected="true" data-scene="s1" class="tab-btn">
+          <span>ABU 2027 / พื้น → L1</span>
+          <small>คีบกล่อง + ขึ้น 4 ขั้น</small>
+        </button>
+        <button type="button" role="tab" id="tab-s2" aria-selected="false" data-scene="s2" tabindex="-1" class="tab-btn">
+          <span>อาชีวศึกษา / L1 → L2</span>
+          <small>คีบกล่อง + ขั้นกลาง</small>
+        </button>
+        <button type="button" role="tab" id="tab-s3" aria-selected="false" data-scene="s3" tabindex="-1" class="tab-btn">
+          <span>ABU 2027 / L1 → L2</span>
+          <small>คีบกล่อง + ขอบตรง 300</small>
+        </button>
+        <button type="button" role="tab" id="tab-compare" aria-selected="false" data-scene="compare" tabindex="-1" class="tab-btn">
+          <span>เปรียบเทียบ &amp; คำนวณ</span>
+          <small>BR/02–03 vs BR/04</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Simulation Stage Panel (shared across s1, s2, s3) -->
+    <main id="simPanel" role="tabpanel" aria-labelledby="tab-s1" class="sim-panel">
+      <div class="sim-layout">
+        <!-- Left: 2D Side-View Engineering SVG -->
+        <section class="canvas-card" aria-label="ภาพจำลองด้านข้าง">
+          <div class="canvas-meta-top">
+            <span class="pill-chip" id="beamModeChip">คานปกติ</span>
+            <span class="pill-chip pill-chip--safe" id="stabilityChip">CG สมดุล • ไม่ล้ม</span>
+          </div>
+          <svg id="simSvg" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="แบบจำลองด้านข้างหุ่นยนต์คานเดียวขึ้นบันได"></svg>
+          <div class="canvas-footer-hint">
+            <span id="bottomLeftNote">ล้อทั้ง 8 แตะพื้น</span>
+            <span>ภาพจำลอง 2D • มาตราส่วนจริง (มม.) • ล้อ Ø80 มม.</span>
+          </div>
+        </section>
+
+        <!-- Right: Top-down Footprint + Telemetry Card (mirrors BR/02 & BR/03) -->
+        <aside class="telemetry-card" aria-label="สถานะล้อและจุดศูนย์ถ่วง">
+          <div class="telemetry-section">
+            <div class="telemetry-heading">
+              <span>ล้อที่ยังรับน้ำหนัก</span>
+              <span class="mono-dim">มุมมองบน</span>
+            </div>
+            <div class="topdown-wrap">
+              <svg id="topSvg" viewBox="0 0 320 185" role="img" aria-label="ผังมุมมองด้านบนแสดงคู่ล้อ A B C D คานเดียว และจุดศูนย์ถ่วง"></svg>
+            </div>
+          </div>
+
+          <dl class="telemetry-list">
+            <div class="telemetry-row">
+              <dt>คู่ล้อที่แตะพื้น</dt>
+              <dd id="valGroundedPairs" class="mono-val accent-teal">A + B + C + D</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>จำนวนล้อแตะพื้น</dt>
+              <dd id="valWheelCount" class="mono-val">8 / 8</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ระยะยืดคานหน้า–หลัง</dt>
+              <dd id="valBeamExt" class="mono-val">0 มม.</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ระยะฐานล้อ (A–B ↔ C–D)</dt>
+              <dd id="valSpan" class="mono-val">300 มม.</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ความสูงรวม</dt>
+              <dd id="valTotalH" class="mono-val">480 มม.</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ระยะเผื่อไม่ล้ม (CG)</dt>
+              <dd id="valMargin" class="mono-val accent-teal">+75.0 มม.</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ระยะยกพ้นขอบ</dt>
+              <dd id="valClearance" class="mono-val">—</dd>
+            </div>
+            <div class="telemetry-row">
+              <dt>ความเร็วคาน / ยก / ล้อ</dt>
+              <dd id="valSpeeds" class="mono-val">0 / 0 / 0 มม./วิ</dd>
+            </div>
+            <div class="telemetry-row telemetry-row--sub">
+              <dt>มวลรวม / ระยะชักเสา</dt>
+              <dd id="valMassStroke" class="mono-val">21.9 กก. • 320 มม.</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+
+      <!-- Bottom Playback & Timeline Bar -->
+      <footer class="transport-bar">
+        <div class="timeline-track-wrap">
+          <input
+            type="range"
+            id="timelineSlider"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="เลื่อนเวลาจำลอง"
+            class="timeline-slider"
+          />
+          <div class="timeline-ticks" id="timelineTicks" aria-hidden="true"></div>
+        </div>
+
+        <div class="transport-row">
+          <div class="phase-readout">
+            <div class="phase-title" id="phaseTitle">จัดแนวหุ่นให้ตรงกับขอบขั้นบันได</div>
+            <div class="phase-note" id="phaseNote">คำนวณแรงโมเมนต์จากมวลโครงหลัก 15 กก., คาน 1.4 กก., ชุดล้อคู่ละ 2.0 กก.</div>
+          </div>
+
+          <div class="time-readout" id="timeReadout">เวลาจำลอง 0.0 / 0.0 วินาที</div>
+        </div>
+
+        <div class="controls-row">
+          <div class="btn-group">
+            <button type="button" id="btnPrev" class="ctrl-btn" title="ขั้นก่อนหน้า" aria-label="ขั้นก่อนหน้า">⏮</button>
+            <button type="button" id="btnPlay" class="ctrl-btn ctrl-btn--primary" aria-label="หยุดชั่วคราว">หยุด</button>
+            <button type="button" id="btnNext" class="ctrl-btn" title="ขั้นถัดไป" aria-label="ขั้นถัดไป">⏭</button>
+            <button type="button" id="btnReset" class="ctrl-btn" title="เริ่มใหม่" aria-label="เริ่มใหม่">เริ่มใหม่</button>
+          </div>
+
+          <div class="btn-group">
+            <span class="ctrl-label">ความเร็ว</span>
+            <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+            <button type="button" class="speed-btn is-active" data-speed="1">1×</button>
+            <button type="button" class="speed-btn" data-speed="2">2×</button>
+          </div>
+
+          <div class="btn-group">
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkBox" checked />
+              <span>กล่อง 350×350</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkVectors" checked />
+              <span>แสดง CG / ระยะ</span>
+            </label>
+          </div>
+
+          <div class="btn-group export-group">
+            <button type="button" id="btnExportScene" class="ctrl-btn ctrl-btn--export" title="ส่งออกฉากปัจจุบันเป็นวิดีโอ MP4">
+              Export MP4 (ฉากนี้)
+            </button>
+            <button type="button" id="btnExportAll" class="ctrl-btn" title="ส่งออกรวมทั้ง 3 ฉาก (คีบกล่อง+ขึ้นบันได) เป็นวิดีโอ MP4 เดียว">
+              รวม 3 ฉาก
+            </button>
+          </div>
+        </div>
+
+        <div id="exportBanner" class="export-banner" hidden aria-live="polite">
+          <div class="export-banner__info">
+            <strong id="exportStatusText">กำลังบันทึกวิดีโอ MP4...</strong>
+            <span id="exportPct" class="mono-val">0%</span>
+          </div>
+          <div class="export-progress-track">
+            <div id="exportProgressFill" class="export-progress-fill"></div>
+          </div>
+          <button type="button" id="btnExportCancel" class="ctrl-btn ctrl-btn--sm">ยกเลิก</button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Engineering Comparison Panel -->
+    <section id="comparePanel" role="tabpanel" aria-labelledby="tab-compare" hidden="until-found" class="compare-panel">
+      <div class="compare-inner">
+        <div class="compare-hero">
+          <h2>เปรียบเทียบ BR / 02–03 (ของเพื่อน) vs BR / 04 FAST (ดีที่สุด &amp; เร็วที่สุด)</h2>
+          <p>ใช้เทคนิค <strong>2-Axis Pipelining</strong> (เลื่อนโครง+ยกโครงพร้อมกัน, ขับล้อ+ยืดคานพร้อมกัน) และ <strong>ข้ามขั้น 1 &amp; ขั้น 3</strong> ด้วยระยะฐานสูงสุด 600 มม. โดยไม่ชน ไม่ล้ม และระยะชักเสาเท่าเดิม 320 มม.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>หัวข้อ</th>
+                <th>BR / 03 (ของเพื่อน + กล่อง)</th>
+                <th>BR / 04 v1 (ทีละแกน)</th>
+                <th class="col-highlight">BR / 04 FAST (แนะนำสุด)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>เวลาขึ้น <strong>ABU 2027 / พื้น → L1</strong></td>
+                <td>14.3 วินาที</td>
+                <td>26.3 วินาที</td>
+                <td class="col-highlight"><strong>10.8 วินาที</strong> (เร็วกว่าเพื่อน 1.3× • ข้ามขั้น 1 และ 3)</td>
+              </tr>
+              <tr>
+                <td>เวลาขึ้น <strong>อาชีวศึกษา / L1 → L2</strong></td>
+                <td>10.0 วินาที</td>
+                <td>12.8 วินาที</td>
+                <td class="col-highlight"><strong>4.4 วินาที</strong> (เร็วกว่าเพื่อน 2.3× • ข้ามขั้น 1 ตรงขึ้น L2)</td>
+              </tr>
+              <tr>
+                <td>เวลาขึ้น <strong>ABU 2027 / L1 → L2</strong></td>
+                <td>9.6 วินาที</td>
+                <td>8.3 วินาที</td>
+                <td class="col-highlight"><strong>3.7 วินาที</strong> (เร็วกว่าเพื่อน 2.6× • ปีนขอบ 300 ก้าวเดียว)</td>
+              </tr>
+              <tr>
+                <td>รูปแบบการยก &amp; เคลื่อนที่</td>
+                <td>4 เสาลิฟต์แยกอิสระ (A, B, C, D)</td>
+                <td>คานเดียว A–B เดินทีละแกน</td>
+                <td class="col-highlight">คานเดียว A–B • <strong>ซ้อนแกนพร้อมกันอย่างปลอดภัย</strong></td>
+              </tr>
+              <tr>
+                <td>เสถียรภาพต่ำสุด (Margin)</td>
+                <td>บางจังหวะเหลือ 4/8 ล้อ (A+C)</td>
+                <td>+22.6 มม. / +28.6 มม.</td>
+                <td class="col-highlight"><strong>+22.6 มม.</strong> (ไม่มีกล่อง) / <strong>+28.6 มม.</strong> (มีกล่อง) • ไม่ล้ม</td>
+              </tr>
+              <tr>
+                <td>ระยะชักแนวดิ่ง / กำลังมอเตอร์ยก</td>
+                <td>320 มม. • 4 มอเตอร์แยก</td>
+                <td>320 มม. • 2 ชุดลิฟต์คู่</td>
+                <td class="col-highlight"><strong>320 มม. • ยกโครงหลัก ~88 W peak</strong> (ใช้มอเตอร์ 150–200 W เหลือเฟือ)</td>
+              </tr>
+              <tr>
+                <td>ความสูงรวมสูงสุด (รวมกล่อง)</td>
+                <td>~1,000 มม.</td>
+                <td>1,125 มม.</td>
+                <td class="col-highlight"><strong>1,125 มม.</strong> &lt; เกณฑ์ ABU 2027 <strong>1,200 มม.</strong> (ข้อ 11.7)</td>
+              </tr>
+              <tr>
+                <td>ขนาดตอนเริ่มเกม (ข้อ 11.5)</td>
+                <td>≤ 700×700×700</td>
+                <td>≤ 700×700×700</td>
+                <td class="col-highlight"><strong>540 × 600 × 525 มม.</strong> (ผ่านเกณฑ์ 700×700×700!)</td>
+              </tr>
+              <tr>
+                <td>น้ำหนักรวม &amp; Earth Block (จริง)</td>
+                <td>—</td>
+                <td>Earth Block 600 g</td>
+                <td class="col-highlight"><strong>BR ~22.2 กก.</strong> (เหลือ ~37.8 กก. ให้ TR จากเพดาน 60 กก. ข้อ 11.8)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="notes-grid">
+          <article class="note-card">
+            <h3>สเปกฮาร์ดแวร์ที่แนะนำให้สร้างจริง (เร็ว + ไม่พัง)</h3>
+            <ul>
+              <li><strong>คานเดียวสไลด์หน้า–หลัง:</strong> ราง <code>HGR15</code> ซ้าย–ขวา ขับด้วยสายพาน <code>HTD5M</code> หน้ากว้าง 15 มม. (ความเร็วใช้งานจริง ~1.1–1.4 ม./วิ)</li>
+              <li><strong>ชุดลิฟต์คู่ A–B / C–D:</strong> ใช้ 2 มอเตอร์บรัชเลส 150–200 W + เกียร์/สายพาน (ยกโครง+กล่อง 16.5 กก. ระยะ 200 มม. ใน 0.55 วิ ใช้กำลังเฉลี่ย ~59 W / พีค ~88 W)</li>
+              <li><strong>ล้อขับเคลื่อน Ø80 มม. (ยูรีเทนเกาะพื้น):</strong> ต้องมีระบบล็อกเบรก/Position Hold ที่คู่ล้อที่แตะพื้น ก่อนยืดคานหรือเลื่อนโครงหลักทุกครั้ง</li>
+              <li><strong>ระยะแกนคู่ล้อ 160 มม.:</strong> ขอบนอก 240 มม. ลงขั้น 300 มม. เหลือเผื่อซ้าย–ขวาด้านละ 30 มม.</li>
+            </ul>
+          </article>
+
+          <article class="note-card">
+            <h3>ทำไมลำดับ BR / 04 FAST จึงเร็วและเสถียรที่สุด?</h3>
+            <ul>
+              <li><strong>ซ้อนแกนตอน 8 ล้อแตะพื้น:</strong> เลื่อนโครงหลักถ่วงหลัง <em>พร้อมกับ</em> ดันโครงขึ้นความสูงพ้นขอบพร้อมกัน ไม่เสียเวลารอ</li>
+              <li><strong>ซ้อนขับล้อ + ยืดคาน:</strong> ขณะคู่หลังดันเดินหน้า 300 มม. คานหน้า A–B ยืดพร้อมกันอีก 300 มม. ทำระยะ 600 มม. ได้ใน 0.65 วิ</li>
+              <li><strong>ข้ามขั้นบันได 1 และ 3:</strong> บนบันได 4 ขั้น L1 ก้าวกระโดด <code>0 → 300 มม.</code> ตอนเข้า และดึงคู่หลัง <code>300 → 600 มม.</code> ตอนออก ประหยัดไป 2 รอบเต็ม</li>
+              <li><strong>พารามิเตอร์มวลตามกฎ ABU 2027 V1.1:</strong> โครงหลัก 15.0 กก., แขนคีบ 1.2 กก., <strong>Earth Block จริง 0.6 กก. (600 g ±20%)</strong>, คาน 1.4 กก., ล้อ A–B / C–D ชุดละ 2.0 กก. (ตรวจ <code>xCG ∈ [minX, maxX]</code> ทุกเฟรม)</li>
+            </ul>
+          </article>
+
+          <article class="note-card" style="grid-column: 1 / -1;">
+            <h3>เช็กลิสต์กฎสำคัญ ABU Robocon 2027 V1.1 (“The Pursuit of Mustika Nusantara”)</h3>
+            <ul>
+              <li><strong>ขนาด BR (ข้อ 11.5 &amp; 11.7):</strong> ก่อนเริ่มเกม ≤ <code>700 × 700 × 700 มม.</code> • ระหว่างแข่งเมื่อกางสุด ≤ <code>1400 × 1000 × 1200 มม.</code> (ของเรา: กางสุด 840 × 600 × 1,125 มม. — <strong>ผ่าน!</strong>)</li>
+              <li><strong>น้ำหนักรวม (ข้อ 11.8):</strong> TR + BR รวมแบต/รีโมต/สาย ≤ <code>60 กก.</code></li>
+              <li><strong>ไฟฟ้า &amp; ความปลอดภัย (ข้อ 11.4, 11.13–11.15, 12.2):</strong> แบต ≤ <code>24V</code> (ห้ามตะกั่ว-กรด), แรงดันสูงสุดในวงจร ≤ <code>42V</code>, ลม ≤ <code>600 kPa</code>, ต้องมีปุ่ม <strong>Emergency STOP สีแดงแบบกดตัดไฟบนตัวหุ่น</strong> และ BR ต้องมีฟังก์ชัน <strong>Freeze/Resume</strong> ระยะไกล</li>
+              <li><strong>ข้อห้ามเกม (ข้อ 3.4.4, 3.4.6, 3.5.3, 11.11):</strong> ห้าม TR↔BR สื่อสารกัน • BR ถือบล็อกได้สูงสุด <strong>2 กล่อง</strong> (ถ้าถือ Mustika ห้ามถือบล็อก) • ห้ามลาก/ดันบล็อกไปกับพื้น ต้องยกเท่านั้น</li>
+              <li><strong>คะแนน &amp; วัตถุ:</strong> Earth Block <code>350³ มม. (600 g)</code>, Sky Block <code>200³ มม. (220 g)</code>, Mustika <code>Ø210 มม. (260–280 g)</code> • L1 (Earth 10/20, Sky 40) • L2 (Earth 20/40, Sky 80) • Mustika บน Central Pillar (250 คะแนน หลังครบ 2 หอ โดย ≥1 อยู่ใน Shared Area)</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="compare-audit">
+          <div class="audit-title">ผลตรวจสอบทางคณิตศาสตร์อัตโนมัติ (Physics Self-Check)</div>
+          <div id="auditSummary" class="audit-grid">กำลังตรวจสอบ...</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
