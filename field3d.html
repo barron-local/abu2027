@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BR / 04 FAST — จำลองบนแมพสนามจริง 1:1 (BoxWithHole.glb)</title>
+  <title>ABU 2027 — เปรียบเทียบแบบจำลองหุ่นขึ้นบันได &amp; หัวจับทั้ง 2 แบบ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,7 +18,10 @@
       --teal: #0d9488;
       --teal-dark: #0f766e;
       --teal-soft: #d7f0ec;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
       --orange: #ea580c;
+      --orange-soft: #ffedd5;
       --font-sans: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
       --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
     }
@@ -34,66 +37,100 @@
     canvas { display: block; width: 100%; height: 100%; }
 
     .hud-top {
-      position: absolute; top: 14px; left: 14px; right: 14px;
+      position: absolute; top: 12px; left: 12px; right: 12px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      gap: 12px; pointer-events: none; z-index: 10;
+      gap: 10px; pointer-events: none; z-index: 10; flex-wrap: wrap;
     }
     .card {
       pointer-events: auto;
       background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 10px 13px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
     }
-    .title { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
-    .sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
-    .badge {
-      font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;
-      color: var(--teal-dark);
-    }
-    .nav-links { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .title { margin: 0; font-size: 0.98rem; font-weight: 700; color: var(--ink); }
+    .sub-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .row-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); min-width: 46px; }
     .pill-link {
-      font-size: 0.75rem; font-weight: 600;
+      appearance: none; font-family: var(--font-sans);
+      font-size: 0.74rem; font-weight: 600;
       padding: 4px 10px; border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--surface); color: var(--ink);
       text-decoration: none; cursor: pointer;
       display: inline-flex; align-items: center; gap: 4px;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
     }
     .pill-link:hover { background: #e2e8f0; }
+    .pill-link.is-active {
+      background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark);
+    }
+    .pill-link.mode-btn.is-active {
+      background: var(--ink); border-color: var(--ink); color: #fff;
+    }
+    .model-btn[data-model="B"].is-active {
+      background: var(--blue-soft); border-color: var(--blue); color: #1d4ed8;
+    }
+    .model-btn[data-model="C"].is-active {
+      background: var(--orange-soft); border-color: var(--orange); color: #c2410c;
+    }
+    .model-btn[data-model="orig"].is-active {
+      background: #e2e8f0; border-color: #475569; color: #0f172a;
+    }
+
+    .spec-card { max-width: 350px; }
+    .spec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .spec-name { font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+    .spec-tag {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: var(--teal-soft); color: var(--teal-dark); white-space: nowrap;
+    }
+    .spec-lines {
+      margin: 5px 0 0; font-size: 0.72rem; line-height: 1.45; color: #334155;
+    }
+    .spec-lines strong { color: var(--ink); }
 
     .hud-bottom {
-      position: absolute; bottom: 14px; left: 14px; right: 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      position: absolute; bottom: 12px; left: 12px; right: 12px;
+      display: flex; flex-direction: column; gap: 6px;
       pointer-events: none; z-index: 10;
     }
     .transport {
       pointer-events: auto;
       background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      padding: 9px 14px;
+      display: flex; flex-direction: column; gap: 6px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
     }
     .t-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .phase-title { font-size: 0.9rem; font-weight: 700; }
-    .phase-note { font-size: 0.76rem; color: var(--muted); }
-    .mono { font-family: var(--font-mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-    .slider { width: 100%; accent-color: var(--teal-dark); cursor: pointer; }
+    .phase-wrap { display: flex; flex-direction: column; gap: 1px; min-width: 200px; flex: 1; }
+    .phase-title { font-size: 0.88rem; font-weight: 700; color: var(--ink); }
+    .phase-note { font-size: 0.74rem; color: var(--muted); }
+    .mono { font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+    .slider { width: 100%; accent-color: var(--teal-dark); cursor: pointer; margin: 0; }
     .btn-grp { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .btn {
       appearance: none; font-family: var(--font-sans);
-      font-size: 0.78rem; font-weight: 600;
-      padding: 5px 11px; border-radius: 8px;
+      font-size: 0.76rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--surface); color: var(--ink);
       cursor: pointer;
     }
     .btn:hover { background: #e2e8f0; }
-    .btn--pri { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 68px; }
+    .btn--pri { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 64px; }
     .btn.is-active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark); }
+    #debugReadout {
+      font-size: 0.70rem; color: #475569; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 5px 9px; line-height: 1.4;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
     #dropNotice {
       position: absolute; top: 50%; left: 50%;
@@ -122,18 +159,35 @@
   <div id="app">
     <div class="hud-top">
       <div class="card">
-        <h1 class="title">แมพสนามจริง ABU 2027 (11 × 11 ม.) — BR / 04 FAST</h1>
-        <div class="nav-links">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h1 class="title">ABU 2027 — สลับดูแบบจำลองหุ่นทั้ง 2 แบบ (สนามจริง 1:1)</h1>
+          <div class="mono" id="mapStatus" style="font-size:0.7rem;color:#0f766e;">กำลังโหลด field.glb...</div>
+        </div>
+        <div class="sub-row">
+          <span class="row-label">แบบหุ่น</span>
+          <button type="button" class="pill-link model-btn is-active" data-model="C">C: ล้อดาว 3 แฉก + ก้ามคีบ &amp; ช่องเก็บกล่อง</button>
+          <button type="button" class="pill-link model-btn" data-model="orig">04 เดิม: 4 เสาสูง</button>
+        </div>
+        <div class="sub-row">
+          <span class="row-label">โหมด</span>
+          <button type="button" class="pill-link mode-btn is-active" data-mode="stairs">โชว์ขึ้นบันได (Ground → L1 → L2)</button>
+          <button type="button" class="pill-link mode-btn" data-mode="objects">โชว์จับ 3 วัตถุ (Earth / Sky พลิก 180° / Mustika)</button>
           <a href="index.html" class="pill-link">2 มิติ</a>
           <a href="3d.html" class="pill-link">3 มิติ CAD</a>
-          <label class="pill-link" for="fileInput">เลือกไฟล์ .glb</label>
+          <label class="pill-link" for="fileInput">.glb</label>
           <input type="file" id="fileInput" accept=".glb,.gltf" />
         </div>
       </div>
 
-      <div class="card" style="text-align:right;">
-        <div class="nav-links" style="justify-content:flex-end;margin-top:0;">
+      <div class="card spec-card">
+        <div class="spec-head">
+          <div class="spec-name" id="specName">A: Compact Under-Deck Stepper + ลิฟต์ 2 ชั้น</div>
+          <span class="spec-tag" id="specTag">แนะนำที่สุด</span>
+        </div>
+        <div class="spec-lines" id="specLines"></div>
+        <div class="sub-row" style="justify-content:flex-end;margin-top:8px;">
           <button type="button" class="pill-link cam-btn" data-cam="follow">ตามหุ่น</button>
+          <button type="button" class="pill-link cam-btn" data-cam="gripper">ซูมหัวจับ</button>
           <button type="button" class="pill-link cam-btn" data-cam="stairs">หน้าบันได</button>
           <button type="button" class="pill-link cam-btn" data-cam="overview">ทั้งสนาม</button>
         </div>
@@ -148,10 +202,14 @@
 
     <div class="hud-bottom">
       <div class="transport">
-        <input type="range" id="slider" class="slider" min="0" max="1000" value="0" />
         <div class="t-row">
+          <div class="phase-wrap">
+            <div class="phase-title" id="phaseTitle">กำลังเริ่มต้น...</div>
+            <div class="phase-note" id="phaseNote">—</div>
+          </div>
           <div class="mono" id="timeTxt">0.0 / 0.0 วินาที</div>
         </div>
+        <input type="range" id="slider" class="slider" min="0" max="1000" value="0" />
         <div class="t-row">
           <div class="btn-grp">
             <button type="button" class="btn btn--pri" id="btnPlay">หยุด</button>
@@ -161,9 +219,9 @@
             <button type="button" class="btn spd" data-spd="2">2×</button>
             <button type="button" class="btn" id="btnCopyDebug">คัดลอกค่าท่าทาง</button>
           </div>
-          <div class="mono" id="poseReadout">พิกัด (mm): X=2000 Y=2200 Z=0</div>
+          <div class="mono" id="poseReadout">พิกัด (mm): X=0 Y=0 Z=0</div>
         </div>
-        <div class="mono" id="debugReadout" style="font-size:0.72rem;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;line-height:1.45;">กำลังเตรียมค่าท่าทาง...</div>
+        <div class="mono" id="debugReadout">กำลังเตรียมค่าท่าทาง...</div>
       </div>
     </div>
   </div>
@@ -179,34 +237,35 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.2;
     app.prepend(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#eef2f6');
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 80);
-    camera.position.set(1.2, 4.2, 2.2);
+    camera.position.set(1.2, 3.6, 1.8);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(3.2, 0.4, -4.5);
+    controls.target.set(2.8, 0.45, -4.0);
 
-    // Bright studio-style lighting so the entire GLB field is crisp and clear
-    scene.add(new THREE.HemisphereLight('#ffffff', '#cbd5e1', 1.75));
-    const sun = new THREE.DirectionalLight('#ffffff', 1.55);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#cbd5e1', 1.7));
+    const sun = new THREE.DirectionalLight('#ffffff', 1.5);
     sun.position.set(8, 16, 10);
     sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
     scene.add(sun);
-    const fill = new THREE.DirectionalLight('#f8fafc', 0.8);
+    const fill = new THREE.DirectionalLight('#f8fafc', 0.75);
     fill.position.set(-8, 10, -10);
     scene.add(fill);
 
-    // Helper: Convert FreeCAD coordinates (X, Y, Z up, mm) -> Three.js (x=X/1000, y=Z/1000, z=-Y/1000)
+    // FreeCAD (X, Y, Z up, mm) -> Three.js (x=X/1000, y=Z/1000, z=-Y/1000)
     const fc = (x, y, z) => new THREE.Vector3(x / 1000, z / 1000, -y / 1000);
 
-    // === Load field.glb & Auto-Normalize Exact 11,000 × 11,000 mm Scale ===
+    // === Load field.glb ===
     const fieldGroup = new THREE.Group();
     scene.add(fieldGroup);
     const mapStatus = document.getElementById('mapStatus');
@@ -216,27 +275,44 @@
     function applyFieldModel(gltf, label) {
       fieldGroup.clear();
       const root = gltf.scene;
-      // Compute bounding box to auto-align scale (mm -> m) and origin (0..11, 0..11)
       const box = new THREE.Box3().setFromObject(root);
       const size = new THREE.Vector3();
       box.getSize(size);
-      // If exported in mm (~11000 wide), scale by 0.001 to convert to meters
       const maxHoriz = Math.max(size.x, size.z);
-      if (maxHoriz > 500) {
-        root.scale.setScalar(0.001);
-      } else if (maxHoriz > 50) {
-        root.scale.setScalar(0.1);
-      }
-      // Re-measure and seat Floor top at y ≈ 0 (Floor is -50..0 mm in FreeCAD)
+      if (maxHoriz > 500) root.scale.setScalar(0.001);
+      else if (maxHoriz > 50) root.scale.setScalar(0.1);
       const b2 = new THREE.Box3().setFromObject(root);
       root.position.x -= b2.min.x;
-      root.position.y -= b2.min.y + 0.05; // floor thickness 50 mm
-      root.position.z -= b2.max.z;        // map Y=0..11000 -> z=0..-11
+      root.position.y -= b2.min.y + 0.05;
+      root.position.z -= b2.max.z;
       fieldGroup.add(root);
 
+      const ABU_COLORS = [
+        ['Floor_RedSide', 0xf0d2d2], ['Floor_BlueSide', 0xaae0f0],
+        ['Tier1_RedSide', 0xebb4a0], ['Tier1_BlueSide', 0x96d7dc],
+        ['Left_Ramp_Stairs', 0xe6a896], ['Right_Ramp_Stairs', 0x96d7dc],
+        ['Left_Landing', 0xf5aa3c], ['Right_Landing', 0x3caaf5],
+        ['Tier2_Center', 0xbebab9], ['Tier1_Border_Wall', 0xbebab9],
+        ['Center_Pillar', 0x643e00], ['Mustika_Pillar_Back', 0x643e00], ['OuterWall', 0x643e00],
+        ['Green_Corner_Pads', 0x286432],
+        ['Red_Zone_Pads', 0xdf2222], ['Sticker_Red_Top', 0xdf2222],
+        ['Blue_Zone_Pads', 0x3200ff], ['Sticker_Blue_Bottom', 0x3200ff],
+        ['Front_Grid', 0xf5f0c8], ['Cardboard_Core', 0xd4a373],
+        ['Mikasa_V300W_Yellow', 0xeab308], ['Mikasa_V300W_Blue', 0x1d4ed8],
+      ];
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const name = (obj.name || '') + ' ' + (obj.parent?.name || '');
+        for (const [key, hex] of ABU_COLORS) {
+          if (name.includes(key)) {
+            obj.material = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.75, metalness: 0.05 });
+            break;
+          }
+        }
+      });
       const s2 = new THREE.Vector3();
       new THREE.Box3().setFromObject(fieldGroup).getSize(s2);
-      if (mapStatus) mapStatus.textContent = `โหลด ${label} สำเร็จ • ขนาดจริง ${s2.x.toFixed(2)} × ${s2.z.toFixed(2)} × ${s2.y.toFixed(2)} ม. (1:1)`;
+      if (mapStatus) mapStatus.textContent = `${label} • ${s2.x.toFixed(1)}×${s2.z.toFixed(1)} ม.`;
       dropNotice.hidden = true;
     }
 
@@ -245,196 +321,616 @@
       (gltf) => applyFieldModel(gltf, 'field.glb'),
       undefined,
       () => {
-        if (mapStatus) mapStatus.textContent = 'รอเลือกไฟล์ field.glb / BoxWithHole.glb';
+        if (mapStatus) mapStatus.textContent = 'รอเลือกไฟล์ .glb';
         dropNotice.hidden = false;
       }
     );
-
     document.getElementById('fileInput').addEventListener('change', (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       const url = URL.createObjectURL(f);
-      loader.load(url, (gltf) => {
-        applyFieldModel(gltf, f.name);
-        URL.revokeObjectURL(url);
-      });
+      loader.load(url, (gltf) => { applyFieldModel(gltf, f.name); URL.revokeObjectURL(url); });
     });
 
-    // === Build Exact-Scale 1:1 BR / 03+04 Hybrid Robot (4 tall columns A,B,C,D + sliding A–B + box inside!) ===
-    const robot = new THREE.Group();
-    scene.add(robot);
+    // === Shared Materials & Geometry Helpers ===
+    const matSteel   = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.42, metalness: 0.45 });
+    const matDark    = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.55, metalness: 0.25 });
+    const matRail    = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.72 });
+    const matTeal    = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.36, metalness: 0.25 });
+    const matTealBr  = new THREE.MeshStandardMaterial({ color: '#14b8a6', roughness: 0.35, metalness: 0.2 });
+    const matBlue    = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.36, metalness: 0.25 });
+    const matAmber   = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.32, metalness: 0.45 });
+    const matOrange  = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.38, metalness: 0.28 });
+    const matCyan    = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.3, metalness: 0.1 });
+    const matWheel   = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 });
+    const matBox     = new THREE.MeshStandardMaterial({ color: '#e5b47a', roughness: 0.88 });
+    const matRed     = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.38 });
+    const matBlueBox = new THREE.MeshStandardMaterial({ color: '#1d4ed8', roughness: 0.38 });
+    const matYellow  = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.42 });
 
-    const matSteel = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.4 });
-    const matRail  = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.3, metalness: 0.65 });
-    const matTeal  = new THREE.MeshStandardMaterial({ color: '#0f766e', roughness: 0.38, metalness: 0.25 });
-    const matWheel = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85 });
-    const matBox   = new THREE.MeshStandardMaterial({ color: '#e5b47a', roughness: 0.9 });
-    const matRed   = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.3 });
-
-    // Single Sliding Beam Left & Right Rails (length dynamically scaled in animation!)
-    const beamMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
-    const beamMeshR = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
-    robot.add(beamMeshL, beamMeshR);
-
-    // Main Chassis Core (low-profile side deck matching BR / 03!)
-    const chassis = new THREE.Group();
-    const chBody = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.042, 0.20), matSteel);
-    const chBat  = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.016, 0.12), matTeal);
-    chBat.position.y = 0.029;
-    const eStop  = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.032, 12), matRed);
-    eStop.position.set(0.21, 0.038, 0.07);
-    chassis.add(chBody, chBat, eStop);
-    robot.add(chassis);
-
-    // Static waiting Earth Block sitting cleanly IN FRONT of BR on Left_Landing (Y=4500+340=4840)!
-    const waitingBox = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
-    waitingBox.position.copy(fc(2000, 4840, 600 + 175));
-    scene.add(waitingBox);
-
-    // Side-clamping Gripper + Earth Block (350³ mm) attached visibly via rails & support posts to chassis!
-    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
-    const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
-    const jawR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
-    const gripRailL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
-    const gripRailR = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
-    const gripPostL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
-    const gripPostR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
-    const boxGrp = new THREE.Group();
-    jawL.position.set(-0.188, 0.175, 0);
-    jawR.position.set( 0.188, 0.175, 0);
-    gripRailL.position.set(-0.205, 0.175, 0);
-    gripRailR.position.set( 0.205, 0.175, 0);
-    gripPostL.position.set(-0.205, 0.085, 0);
-    gripPostR.position.set( 0.205, 0.085, 0);
-    boxMesh.position.y = 0.175;
-    boxGrp.add(boxMesh, jawL, jawR, gripRailL, gripRailR, gripPostL, gripPostR);
-    robot.add(boxGrp);
-
-    // 4-Column Vertical Lift Bogies with 3D Mecanum 45° Wheels (proper X-pattern roller slant!)
-    function makeMecanumWheel(slantSign) {
+    function makeMecanumWheel(accentMat, radius = 0.04, width = 0.04, slantSign = 1) {
       const wg = new THREE.Group();
-      const hubGeo = new THREE.CylinderGeometry(0.029, 0.029, 0.040, 14);
+      const hubGeo = new THREE.CylinderGeometry(radius * 0.72, radius * 0.72, width, 14);
       hubGeo.rotateZ(Math.PI / 2);
       wg.add(new THREE.Mesh(hubGeo, matSteel));
-      const rollerGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.042, 8);
-      const numRollers = 8;
-      for (let i = 0; i < numRollers; i++) {
-        const ang = (i / numRollers) * Math.PI * 2;
-        const r = new THREE.Mesh(rollerGeo, i % 2 === 0 ? matWheel : matTeal);
-        r.position.set(0, Math.cos(ang) * 0.030, Math.sin(ang) * 0.030);
+      const rollerGeo = new THREE.CylinderGeometry(radius * 0.27, radius * 0.27, width * 1.05, 8);
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const r = new THREE.Mesh(rollerGeo, i % 2 === 0 ? matWheel : accentMat);
+        r.position.set(0, Math.cos(ang) * radius * 0.76, Math.sin(ang) * radius * 0.76);
         r.rotation.x = ang;
-        r.rotation.z = slantSign * (Math.PI / 4); // ±45° Mecanum roller angle
+        r.rotation.z = slantSign * (Math.PI / 4);
         wg.add(r);
       }
       return wg;
     }
 
-    const wheelRefs = [];
-    function makeBogie(matColor) {
+    function makeBiColorSkyBlock() {
+      // Top = Red (+Y), Bottom = Blue (-Y), Sides = Tan cardboard 3-ply
+      const g = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.20), [
+        matBox, matBox, matRed, matBlueBox, matBox, matBox,
+      ]);
+      return g;
+    }
+
+    function makeMustikaBall() {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 16), matYellow);
+      const band1 = new THREE.Mesh(new THREE.TorusGeometry(0.101, 0.011, 8, 24), matBlueBox);
+      band1.rotation.x = Math.PI / 3;
+      const band2 = new THREE.Mesh(new THREE.TorusGeometry(0.101, 0.011, 8, 24), matBlueBox);
+      band2.rotation.y = Math.PI / 2;
+      g.add(base, band1, band2);
+      return g;
+    }
+
+    // Align a unit-Z box/bar mesh between local points (sy, sz) -> (ey, ez) at fixed x
+    function placeBarYZ(mesh, x, sy, sz, ey, ez) {
+      const dy = ey - sy;
+      const dz = ez - sz;
+      const len = Math.max(0.005, Math.hypot(dy, dz));
+      mesh.position.set(x, (sy + ey) / 2, (sz + ez) / 2);
+      mesh.scale.set(1, 1, len);
+      mesh.rotation.x = Math.atan2(-dy, dz);
+    }
+
+    // 2-bar IK in (Z, Y) plane; returns knee offset relative to hip
+    function solve2BarIK(dz, dy, L1, L2, bendSign) {
+      const d = Math.max(0.06, Math.min(L1 + L2 - 0.004, Math.hypot(dz, dy)));
+      const baseAng = Math.atan2(dy, dz);
+      const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+      const a1 = baseAng + bendSign * Math.acos(cosA);
+      return { kz: Math.cos(a1) * L1, ky: Math.sin(a1) * L1 };
+    }
+
+    // === Demo Objects for "โชว์จับ 3 วัตถุ" Mode (on Tier2_Center around Center_Pillar) ===
+    const demoGroup = new THREE.Group();
+    const demoEarth = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
+    const demoSky = makeBiColorSkyBlock();
+    const demoMustika = makeMustikaBall();
+    const demoBufferMarker = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.42), new THREE.MeshStandardMaterial({ color: '#0d9488', roughness: 0.6 }));
+    demoBufferMarker.position.copy(fc(4900, 4950, 906));
+    const demoSkyPad = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.012, 0.30), new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.6 }));
+    demoSkyPad.position.copy(fc(4900, 6050, 906));
+    demoGroup.add(demoEarth, demoSky, demoMustika, demoBufferMarker, demoSkyPad);
+    demoGroup.visible = false;
+    scene.add(demoGroup);
+
+    // =========================================================================
+    // MODEL ORIG — "04 เดิม: 4 เสาสูง + คานสไลด์ + ก้ามหนีบด้านข้าง"
+    // =========================================================================
+    const modelOrig = new THREE.Group();
+    const oBeamL = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
+    const oBeamR = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.052, 0.60), matSteel);
+    modelOrig.add(oBeamL, oBeamR);
+
+    const oChassis = new THREE.Group();
+    const oChBody = new THREE.Mesh(new THREE.BoxGeometry(0.51, 0.042, 0.20), matSteel);
+    const oChBat = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.016, 0.12), matTeal);
+    oChBat.position.y = 0.029;
+    const oEStop = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.032, 12), matRed);
+    oEStop.position.set(0.21, 0.038, 0.07);
+    oChassis.add(oChBody, oChBat, oEStop);
+    modelOrig.add(oChassis);
+
+    const oBoxGrp = new THREE.Group();
+    const oJawL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
+    const oJawR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.09, 0.32), matTeal);
+    const oRailL = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
+    const oRailR = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.024, 0.42), matRail);
+    const oPostL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
+    const oPostR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.19, 0.024), matSteel);
+    oJawL.position.set(-0.188, 0.175, 0);
+    oJawR.position.set( 0.188, 0.175, 0);
+    oRailL.position.set(-0.205, 0.175, 0);
+    oRailR.position.set( 0.205, 0.175, 0);
+    oPostL.position.set(-0.205, 0.085, 0);
+    oPostR.position.set( 0.205, 0.085, 0);
+    oBoxGrp.add(oJawL, oJawR, oRailL, oRailR, oPostL, oPostR);
+    modelOrig.add(oBoxGrp);
+
+    const origWheels = [];
+    function makeOrigBogie(yokeMat) {
       const g = new THREE.Group();
       for (const sx of [-0.278, 0.278]) {
         const sideSign = sx < 0 ? -1 : 1;
         for (const dz of [-0.08, 0.08]) {
           const axleSign = dz < 0 ? -1 : 1;
-          // Proper X-pattern slant for Mecanum strafing
-          const w = makeMecanumWheel(sideSign * axleSign);
+          const w = makeMecanumWheel(matTeal, 0.04, 0.04, sideSign * axleSign);
           w.position.set(sx, 0.04, dz);
           g.add(w);
-          wheelRefs.push({ mesh: w, sideSign, axleSign });
-          // Tall vertical column (520 mm like BR/03!)
+          origWheels.push({ mesh: w, sideSign, axleSign });
           const col = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.52, 0.026), matRail);
           col.position.set(sx * 0.83, 0.30, dz);
           g.add(col);
-          // Teal top cap ring
           const cap = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.016, 0.034), matTeal);
           cap.position.set(sx * 0.83, 0.565, dz);
           g.add(cap);
-          // Teal guide collar riding along beam
           const collar = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.056, 0.046), matTeal);
           collar.position.set(sx * 0.83, 0.14, dz);
           g.add(collar);
         }
-        const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.024, 0.19), matColor);
+        const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.024, 0.19), yokeMat);
         yoke.position.set(sx * 0.83, 0.04, 0);
         g.add(yoke);
       }
       return g;
     }
-    const bogieAB = makeBogie(matTeal);
-    const bogieCD = makeBogie(matSteel);
-    robot.add(bogieAB, bogieCD);
+    const oBogieAB = makeOrigBogie(matTeal);
+    const oBogieCD = makeOrigBogie(matSteel);
+    modelOrig.add(oBogieAB, oBogieCD);
+    scene.add(modelOrig);
 
-    // === Step-by-Step Smooth Mission Path (Exact FreeCAD Coordinates, mm) ===
-    // 1. Approach -> 2. Lift A–B -> 3. Extend & place A–B -> 4. Shift chassis -> 5. Lift C–D -> 6. Pull onto step
-    const KEYS = [
-      { dur: 0,    x: 2000, y: 1950, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    title: 'เริ่มต้น • หน้าบันได Red Side', note: 'ฐานปกติ 300 มม. (CG กลางฐาน)' },
-      { dur: 0.9,  x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    title: 'เข้าชิดฐานบันได (Left_Ramp_Stairs)', note: 'เตรียมเลื่อนโครงหลักถ่วงหลังเหนือ C–D' },
-      // Jump 1: shift chassis over CD -> lift AB -> extend AB to Step 2 -> lower -> shift chassis over AB -> pull CD to Step 1
-      { dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  title: 'เลื่อนโครงถ่วงหลังเหนือ C–D + ดันสูง +325', note: 'CG อยู่เหนือฐานหลัง C–D แล้ว (ไม่คว่ำหน้า!)' },
-      { dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ข้ามขั้น 1 • ยกคู่ A–B พ้นขั้น 2 (+325)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
-      { dur: 0.65, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ข้ามขั้น 1 • ยืดคาน A–B ถึงขั้น 2 (Y=3250)', note: 'โครงหนักยังถ่วงอยู่เหนือ C–D ไม่คว่ำหน้า!' },
-      { dur: 0.30, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขั้น 2 (+300 มม.)', note: 'ครบ 8 ล้อรับน้ำหนักคนละขั้น' },
-      { dur: 0.50, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B', note: 'ถ่ายมวลขึ้นขั้น 2 ก่อนยกคู่หลัง' },
-      { dur: 0.45, x: 2000, y: 2950, z: 0,   yaw: 0,     span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D พ้นขั้น 1 (+175 มม.)', note: 'CG ปลอดภัยเหนือคู่ A–B (ไม่หงายหลัง!)' },
-      { dur: 0.55, x: 2000, y: 3100, z: 155, yaw: 0,     span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ดึงคู่ C–D ขึ้นขั้น 1 (+150) + ถ่วงหลัง', note: 'C–D อยู่ขั้น 1 • A–B อยู่ขั้น 2' },
-      // Jump 2: AB Step 2 -> Step 3 (+450), CD Step 1 -> Step 2 (+300)
-      { dur: 0.45, x: 2000, y: 3100, z: 155, yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ยกคู่ A–B พ้นขั้น 3 (+480 มม.)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
-      { dur: 0.55, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ยืดคาน A–B ถึงขั้น 3 (Y=3550)', note: 'โครงหลักยังถ่วงเหนือ C–D' },
-      { dur: 0.30, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขั้น 3 (+450 มม.)', note: 'A–B ขั้น 3 • C–D ขั้น 1' },
-      { dur: 0.50, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B', note: 'ถ่ายมวลขึ้นขั้น 3' },
-      { dur: 0.45, x: 2000, y: 3250, z: 155, yaw: 0,     span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D พ้นขั้น 2 (+330 มม.)', note: 'ยกสูงพ้นขอบขั้น 2 ก่อนดึงเข้า (ไม่ทะลุบันได!)' },
-      { dur: 0.55, x: 2000, y: 3400, z: 305, yaw: 0,     span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ดึงคู่ C–D ขึ้นขั้น 2 (+300 มม.)', note: 'C–D ขั้น 2 • A–B ขั้น 3 (พ้นขอบแล้ว)' },
-      // Jump 3: AB Step 3 -> Left_Landing (+600), CD skips Step 3 straight onto Left_Landing!
-      { dur: 0.45, x: 2000, y: 3400, z: 305, yaw: 0,     span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ยกคู่ A–B พ้น Left_Landing (+630)', note: 'CG ปลอดภัยเหนือคู่ C–D' },
-      { dur: 0.60, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ยืดคาน A–B ขึ้น Left_Landing (Y=3850)', note: 'C–D อยู่ขั้น 2 (Y=3250 • พ้นผนังขั้น 3 30 มม.!)' },
-      { dur: 0.30, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'วางคู่ A–B บนขอบ L1 (+605)', note: 'C–D ไม่ทะลุขั้น 3 แล้ว' },
-      { dur: 0.50, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -330, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B บน L1', note: 'ถ่ายมวลทั้งหมดขึ้น L1' },
-      { dur: 0.50, x: 2000, y: 3550, z: 305, yaw: 0,     span: 600, abOff: 300, cdOff: 325, hChOff: 325, chOff: -330, title: 'ยกคู่ C–D ข้ามขั้น 3 ขึ้น L1 (+630)', note: 'CG ปลอดภัยเหนือ A–B บน L1' },
-      // 1) Empty gripper extends to waitingBox (Y=4840) -> 2) Clamps & retracts to center (no teleport!)
-      { dur: 0.70, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 0, pick: 0.0, title: 'ถึง Left_Landing (Transfer Area)', note: 'กล่องวางรออยู่ด้านหน้า (Y=4840) • เตรียมยื่นแขนคีบ' },
-      { dur: 0.45, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 0, pick: 1.0, title: 'ยื่นแขนคีบเปล่าไปถึงกล่อง (Y=4840)', note: 'แขนคีบคร่อม Earth Block พอดีเป๊ะ' },
-      { dur: 0.50, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, pick: 0.0, title: 'หนีบกล่อง & ดึงกลับกลางฐาน (Y=4500)', note: 'ไม่วาป • พร้อมหมุนตัวเข้าสู่ Tier1_RedSide' },
-      { dur: 0.80, x: 2000, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'หมุนตัว 90° เข้าสู่ Tier1_RedSide', note: 'หลบขอบ Tier1_Border_Wall 100%' },
-      { dur: 1.20, x: 3250, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'วิ่งผ่านช่องเปิดเข้าพื้น L1', note: 'พ้นแนวขอบ Tier1_Border_Wall' },
-      { dur: 1.00, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'เข้าชิดขอบ Tier2_Center (Y=5500)', note: 'เตรียมถ่วงหลังขึ้นขอบ +300 มม.' },
-      // Tier 2 (+900 mm)
-      { dur: 0.45, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'เลื่อนโครงถ่วงหลังเหนือ C–D + ดันสูง +930', note: 'ไม่คว่ำหน้าตอนยก A–B!' },
-      { dur: 0.50, x: 3650, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • ยกคู่ A–B พ้นขอบ (+930)', note: 'ระยะชักเสาคู่ C–D = 325 มม.' },
-      { dur: 0.55, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • ขับคู่ C–D ส่ง A–B ข้ามขอบ L2', note: 'CG อยู่เหนือฐานหลัง C–D' },
-      { dur: 0.30, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 190,  carried: 1, title: 'ขึ้น L2 • วางคู่ A–B บน Tier2_Center (+905)', note: '8 ล้อรับน้ำหนัก' },
-      { dur: 0.45, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -180, carried: 1, title: 'เลื่อนโครงหลักขึ้นหน้าเหนือ A–B บน L2', note: 'ถ่ายมวลทั้งหมดขึ้น L2' },
-      { dur: 0.45, x: 4050, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 300, cdOff: 325, hChOff: 325, chOff: -180, carried: 1, title: 'ขึ้น L2 • ยกคู่ C–D พ้นขอบ L2 (+930)', note: 'ไม่หงายหลังตอนยก C–D!' },
-      { dur: 0.70, x: 4450, y: 5500, z: 905, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, title: 'เสร็จขึ้น L2 • ครบ 8 ล้อบน Tier2_Center (+905)', note: 'เตรียมหมุนอยู่กับที่ไปหา Green_Corner_Pad' },
-      // 1) Turn in place -> 2) Drive straight to pad -> 3) Extend & release Earth Block dead-center on (4250, 4250, 900)
-      { dur: 0.65, x: 4450, y: 5500, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0,   title: 'หมุนตัวอยู่กับที่หันเข้าหา Green_Corner_Pad', note: 'หมุนจาก -90° → -180° ที่ (X=4450, Y=5500)' },
-      { dur: 1.00, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0,   title: 'เดินหน้าตรงเข้าชิดจุดวาง Green_Corner_Pad', note: 'ถึงหน้าจุดวาง (เป้ากล่อง X=4250, Y=4250, Z=+900)' },
-      { dur: 0.55, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 0.6, title: 'ยื่นแขนคีบและลด Earth Block ลงบน Green_Corner_Pad', note: 'กล่องลงกลางแผ่นพอดี (X=4250, Y=4250)' },
-      { dur: 0.45, x: 4250, y: 4590, z: 905, yaw: -3.14, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    carried: 1, place: 1.0, title: 'ปล่อยกล่องสำเร็จ! (+20 คะแนนบน L2)', note: 'Earth Block ตั้งกลาง Green_Corner_Pad เป๊ะ!' },
-    ];
-    const starts = [0];
-    let tot = 0;
-    for (let i = 1; i < KEYS.length; i++) { tot += KEYS[i].dur; starts.push(tot); }
+    // =========================================================================
+    // MODEL A — "A: Compact Under-Deck Stepper + ลิฟต์ 2 ชั้น + หัวดูด 180°"
+    // =========================================================================
+    const modelA = new THREE.Group();
+    const aBeamL = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.046, 0.60), matSteel);
+    const aBeamR = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.046, 0.60), matSteel);
+    modelA.add(aBeamL, aBeamR);
 
+    // Flat Low-Profile Deck (folded top ~235 mm — NO tall columns blocking the elevator!)
+    const aChassis = new THREE.Group();
+    const aDeck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.046, 0.44), matSteel);
+    const aTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.052, 0.46), matTeal);
+    aTrimL.position.x = -0.23;
+    const aTrimR = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.052, 0.46), matTeal);
+    aTrimR.position.x = 0.23;
+    const aBat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.18), matDark);
+    aBat.position.set(0, 0.045, 0.08);
+    // Air tank / vacuum pump box (Rule 11.14 / 11.17)
+    const aTank = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.22, 14), matTealBr);
+    aTank.rotation.z = Math.PI / 2;
+    aTank.position.set(0, 0.056, -0.08);
+    // Rear Buffer Slot (Rule 3.4.4: BR holds 2nd block!)
+    const aBufferTray = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.012, 0.37), matRail);
+    aBufferTray.position.set(0, 0.072, 0.14);
+    const aBufferBlock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), matBox);
+    aBufferBlock.position.set(0, 0.198, 0.14);
+    aBufferBlock.visible = false; // shown in objects mode to illustrate 2-block capacity
+    const aEStop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.032, 12), matRed);
+    aEStop.position.set(0.19, 0.046, 0.18);
+
+    // 2-Stage Telescoping Elevator Mast (folded 500 mm, extends up to 1.85 m!)
+    const aMastBase = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.48, 0.065), matSteel);
+    aMastBase.position.set(0, 0.26, -0.14);
+    const aMastStage1 = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.48, 0.048), matRail);
+    aMastStage1.position.set(0, 0.26, -0.14);
+    const aMastStage2 = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.46, 0.036), matTeal);
+    aMastStage2.position.set(0, 0.26, -0.14);
+
+    // Boom carriage + extending arm + 180° flip wrist + 4+1 vacuum suction array
+    const aCarriage = new THREE.Group();
+    const aCarBox = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.09), matTeal);
+    const aBoom = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.036, 0.46), matRail);
+    const aWristGrp = new THREE.Group();
+    const aServo = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.064, 14), matAmber);
+    aServo.rotation.z = Math.PI / 2;
+    const aHeadPlate = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.17), matSteel);
+    aHeadPlate.position.y = -0.04;
+    // 4 corner bellows cups (130x130 mm pattern — fits Sky Block 200³ & Earth Block 350³!)
+    for (const cx of [-0.062, 0.062]) {
+      for (const cz of [-0.062, 0.062]) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.024, 0.032, 12), matCyan);
+        cup.position.set(cx, -0.062, cz);
+        aHeadPlate.add(cup);
+      }
+    }
+    // Central Ø72 mm Mustika bellows cup
+    const aMustikaCup = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.036, 0.044, 14), matYellow);
+    aMustikaCup.position.set(0, -0.068, 0);
+    aHeadPlate.add(aMustikaCup);
+    aWristGrp.add(aServo, aHeadPlate);
+    aCarriage.add(aCarBox, aBoom, aWristGrp);
+    aCarriage.position.set(0, 0.50, -0.14);
+
+    aChassis.add(aDeck, aTrimL, aTrimR, aBat, aTank, aBufferTray, aBufferBlock, aEStop, aMastBase, aMastStage1, aMastStage2, aCarriage);
+    modelA.add(aChassis);
+
+    const aWheels = [];
+    const aActuators = []; // chrome rods bridging bogie wheel yoke up to under-deck housing
+    function makeModelABogie(yokeMat, tag) {
+      const g = new THREE.Group();
+      for (const sx of [-0.278, 0.278]) {
+        const sideSign = sx < 0 ? -1 : 1;
+        for (const dz of [-0.08, 0.08]) {
+          const axleSign = dz < 0 ? -1 : 1;
+          const w = makeMecanumWheel(matTealBr, 0.04, 0.04, sideSign * axleSign);
+          w.position.set(sx, 0.04, dz);
+          g.add(w);
+          aWheels.push({ mesh: w, sideSign, axleSign });
+          // Compact inverted linear actuator rod (tucked under deck, no towering pole!)
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.0, 10), matRail);
+          modelA.add(rod);
+          aActuators.push({ rod, bogie: g, sx: sx * 0.83, dz, tag });
+          // Under-deck actuator housing collar riding along beam
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.072, 0.048), matTeal);
+          modelA.add(housing);
+          aActuators[aActuators.length - 1].housing = housing;
+        }
+        const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.030, 0.20), yokeMat);
+        yoke.position.set(sx * 0.83, 0.04, 0);
+        g.add(yoke);
+      }
+      return g;
+    }
+    const aBogieAB = makeModelABogie(matTealBr, 'AB');
+    const aBogieCD = makeModelABogie(matSteel, 'CD');
+    modelA.add(aBogieAB, aBogieCD);
+    scene.add(modelA);
+
+    // =========================================================================
+    // MODEL B — "B: ขาพับ 4 ขา Parallel Linkage + ก้ามปู V-Notch (ไม่ใช้ลมดูด)"
+    // =========================================================================
+    const modelB = new THREE.Group();
+    const bChassis = new THREE.Group();
+    const bDeck = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.085, 0.42), matBlue);
+    const bDeckCap = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.020, 0.44), matSteel);
+    bDeckCap.position.y = 0.048;
+    const bBat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.036, 0.22), matDark);
+    bBat.position.y = 0.072;
+    const bEStop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.032, 12), matRed);
+    bEStop.position.set(0.15, 0.075, 0.16);
+
+    // 2-Stage Elevator Mast on Model B
+    const bMastBase = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.46, 0.06), matSteel);
+    bMastBase.position.set(0, 0.28, -0.14);
+    const bMastStage1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.045), matRail);
+    bMastStage1.position.set(0, 0.28, -0.14);
+    const bMastStage2 = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.45, 0.032), matBlue);
+    bMastStage2.position.set(0, 0.28, -0.14);
+
+    // Dual-Mode Parallel Gripper with Curved V-Notch Tips + 180° Wrist
+    const bCarriage = new THREE.Group();
+    const bBoom = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.036, 0.44), matRail);
+    const bWrist = new THREE.Group();
+    const bServo = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.06, 12), matAmber);
+    bServo.rotation.z = Math.PI / 2;
+    const bCross = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.028, 0.044), matSteel);
+    bCross.position.y = -0.025;
+    const bJawL = new THREE.Group();
+    const bJawR = new THREE.Group();
+    function buildVJaw(sign) {
+      const j = new THREE.Group();
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.095, 0.22), matBlue);
+      pad.position.set(0, -0.06, -0.02);
+      // V-notch curved silicone fingertips to cradle Ø210mm Mustika without vacuum!
+      const vTop = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.09), matAmber);
+      vTop.position.set(-sign * 0.012, -0.04, -0.13);
+      vTop.rotation.y = sign * 0.42;
+      const vBot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.09), matAmber);
+      vBot.position.set(-sign * 0.012, -0.09, -0.13);
+      vBot.rotation.y = sign * 0.42;
+      j.add(pad, vTop, vBot);
+      return j;
+    }
+    bJawL.add(buildVJaw(-1));
+    bJawR.add(buildVJaw(1));
+    bJawL.position.set(-0.18, -0.025, 0);
+    bJawR.position.set( 0.18, -0.025, 0);
+    bWrist.add(bServo, bCross, bJawL, bJawR);
+    bCarriage.add(bBoom, bWrist);
+    bCarriage.position.set(0, 0.50, -0.14);
+
+    bChassis.add(bDeck, bDeckCap, bBat, bEStop, bMastBase, bMastStage1, bMastStage2, bCarriage);
+    modelB.add(bChassis);
+
+    // 4 Articulated Parallel-Linkage Legs (L1=0.25m, L2=0.25m)
+    const bLegs = [];
+    const B_L1 = 0.25, B_L2 = 0.25, B_WHEEL_R = 0.045;
+    const barUnitGeo = new THREE.BoxGeometry(0.020, 0.024, 1.0);
+    const jointGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.048, 12);
+    jointGeo.rotateZ(Math.PI / 2);
+    for (const isFront of [true, false]) {
+      const szHip = isFront ? -0.15 : 0.15;
+      const bendSign = isFront ? -1 : 1; // front bends forward, rear bends backward
+      for (const sideSign of [-1, 1]) {
+        const sx = sideSign * 0.235;
+        const hip = new THREE.Mesh(jointGeo, matAmber);
+        const knee = new THREE.Mesh(jointGeo, matAmber);
+        const uBarA = new THREE.Mesh(barUnitGeo, matRail);
+        const uBarB = new THREE.Mesh(barUnitGeo, matSteel);
+        const lBarA = new THREE.Mesh(barUnitGeo, matRail);
+        const lBarB = new THREE.Mesh(barUnitGeo, matSteel);
+        const foot = new THREE.Group();
+        const fork = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.056, 0.056), matBlue);
+        const wheel = makeMecanumWheel(matAmber, B_WHEEL_R, 0.042, sideSign * (isFront ? -1 : 1));
+        wheel.position.x = sideSign * 0.042;
+        foot.add(fork, wheel);
+        modelB.add(hip, knee, uBarA, uBarB, lBarA, lBarB, foot);
+        bLegs.push({ isFront, sideSign, sx, szHip, bendSign, hip, knee, uBarA, uBarB, lBarA, lBarB, foot, wheel });
+      }
+    }
+    scene.add(modelB);
+
+    // =========================================================================
+    // MODEL C — "C: ล้อดาว 3 แฉก Tri-Star + ก้ามปูคีบ V-Notch + ช่องเก็บกล่องมีขอบกั้น (สูงสุด 2 บล็อก)"
+    // =========================================================================
+    const modelC = new THREE.Group();
+    const C_R_ARM = 0.115, C_WHEEL_R = 0.040, C_HUB_H = 0.0975, C_WHEELBASE = 0.42;
+    const cBody = new THREE.Group();
+    const cDeck = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.088, 0.56), matOrange);
+    cDeck.position.z = 0.02;
+    const cFrame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.026, 0.58), matSteel);
+    cFrame.position.set(0, 0.052, 0.02);
+    const cBat = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.24), matDark);
+    cBat.position.set(0, -0.02, 0.02);
+    const cEStop = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.032, 12), matRed);
+    cEStop.position.set(0.18, 0.080, -0.22);
+
+    // Enclosed Rear Block Storage Bay (retaining guards prevent sliding when pitching ~32° on stairs!)
+    // Legal under ABU 2027 Rule 3.4.4 (BR max 2 blocks: 1 stored in bay + 1 clamped in front gripper!)
+    const cBay = new THREE.Group();
+    cBay.position.set(0, 0.068, 0.095);
+    const cBayTray = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.014, 0.39), matRail);
+    cBay.add(cBayTray);
+    // 4 corner retainer posts
+    for (const gx of [-0.19, 0.19]) {
+      for (const gz of [-0.19, 0.19]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.26, 0.022), matSteel);
+        post.position.set(gx, 0.13, gz);
+        cBay.add(post);
+      }
+    }
+    // Side, rear, and front retaining rails (locks Earth Block 350³ tightly inside at 32° tilt!)
+    for (const gx of [-0.19, 0.19]) {
+      const sRailLow = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.030, 0.39), matOrange);
+      sRailLow.position.set(gx, 0.095, 0);
+      const sRailHi = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.026, 0.39), matOrange);
+      sRailHi.position.set(gx, 0.23, 0);
+      cBay.add(sRailLow, sRailHi);
+    }
+    const backRailLow = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.030, 0.016), matOrange);
+    backRailLow.position.set(0, 0.095, 0.19);
+    const backRailHi = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.026, 0.016), matOrange);
+    backRailHi.position.set(0, 0.23, 0.19);
+    const frontGate = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.026, 0.016), matAmber);
+    frontGate.position.set(0, 0.16, -0.19);
+    // Stored full-scale Earth Block (350³ mm) riding safely inside the retaining cage!
+    const cStoredBlock = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), matBox);
+    cStoredBlock.position.set(0, 0.182, 0);
+    cBay.add(backRailLow, backRailHi, frontGate, cStoredBlock);
+
+    // 2-Stage Telescoping Elevator + Dual-Mode V-Notch Parallel Clamp Gripper + 180° Flip Wrist
+    const cMastBase = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.06), matSteel);
+    cMastBase.position.set(0, 0.29, -0.16);
+    const cMastStage1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.46, 0.044), matRail);
+    cMastStage1.position.set(0, 0.29, -0.16);
+    const cMastStage2 = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.44, 0.032), matOrange);
+    cMastStage2.position.set(0, 0.29, -0.16);
+
+    const cCarriage = new THREE.Group();
+    const cBoom = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.036, 0.44), matRail);
+    const cWrist = new THREE.Group();
+    const cServo = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.064, 14), matAmber);
+    cServo.rotation.z = Math.PI / 2;
+    const cCross = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.030, 0.046), matSteel);
+    cCross.position.y = -0.025;
+    const cJawL = new THREE.Group();
+    const cJawR = new THREE.Group();
+    function buildClampJaw(sign) {
+      const j = new THREE.Group();
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.24), matOrange);
+      paddle.position.set(0, -0.065, -0.01);
+      // High-friction rubber pad inside paddle (keeps blocks locked even while pitching 32°!)
+      const rubber = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.09, 0.22), matDark);
+      rubber.position.set(-sign * 0.012, -0.065, -0.01);
+      // Angled amber V-Notch silicone fingertips for Mustika Ø210mm volleyball
+      const vTop = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.095), matAmber);
+      vTop.position.set(-sign * 0.014, -0.038, -0.135);
+      vTop.rotation.y = sign * 0.42;
+      const vBot = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.026, 0.095), matAmber);
+      vBot.position.set(-sign * 0.014, -0.092, -0.135);
+      vBot.rotation.y = sign * 0.42;
+      j.add(paddle, rubber, vTop, vBot);
+      return j;
+    }
+    cJawL.add(buildClampJaw(-1));
+    cJawR.add(buildClampJaw(1));
+    cJawL.position.set(-0.18, -0.025, 0);
+    cJawR.position.set( 0.18, -0.025, 0);
+    cWrist.add(cServo, cCross, cJawL, cJawR);
+    cCarriage.add(cBoom, cWrist);
+    cCarriage.position.set(0, 0.50, -0.16);
+
+    cBody.add(cDeck, cFrame, cBat, cEStop, cBay, cMastBase, cMastStage1, cMastStage2, cCarriage);
+    modelC.add(cBody);
+
+    // 4 Tri-Star 3-Wheel Clusters (12 wheels total!)
+    const cClusters = [];
+    const spokeGeo = new THREE.BoxGeometry(0.022, 0.030, C_R_ARM);
+    const subWheelGeo = new THREE.CylinderGeometry(C_WHEEL_R, C_WHEEL_R, 0.034, 14);
+    subWheelGeo.rotateZ(Math.PI / 2);
+    const starHubGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.044, 12);
+    starHubGeo.rotateZ(Math.PI / 2);
+    for (const isFront of [true, false]) {
+      const sz = isFront ? -C_WHEELBASE / 2 : C_WHEELBASE / 2;
+      for (const sideSign of [-1, 1]) {
+        const sx = sideSign * 0.29;
+        const cg = new THREE.Group();
+        cg.position.set(sx, C_HUB_H, sz);
+        cg.add(new THREE.Mesh(starHubGeo, matSteel));
+        const subWheels = [];
+        for (let a = 0; a < 3; a++) {
+          const ang = (a * Math.PI * 2) / 3 + Math.PI / 2; // 90°, 210°, 330° -> flat on 2 bottom wheels!
+          const spoke = new THREE.Mesh(spokeGeo, matRail);
+          spoke.position.set(0, Math.sin(ang) * (C_R_ARM / 2), -Math.cos(ang) * (C_R_ARM / 2));
+          spoke.rotation.x = ang;
+          const sw = new THREE.Mesh(subWheelGeo, a % 2 === 0 ? matWheel : matOrange);
+          sw.position.set(sideSign * 0.026, Math.sin(ang) * C_R_ARM, -Math.cos(ang) * C_R_ARM);
+          cg.add(spoke, sw);
+          subWheels.push(sw);
+        }
+        modelC.add(cg);
+        cClusters.push({ group: cg, isFront, sideSign, subWheels });
+      }
+    }
+    scene.add(modelC);
+
+    // === Model Specs Metadata ===
+    const MODEL_SPECS = {
+      A: {
+        name: 'A: Compact Under-Deck Stepper + ลิฟต์ 2 ชั้น',
+        tag: 'แนะนำที่สุด ★',
+        tagBg: '#d7f0ec', tagColor: '#0f766e',
+        html: '<strong>ขึ้นบันได:</strong> ตัวเตี้ยซ่อนกลไกยกไว้ใต้/ข้างเฟรม • โครงขนานพื้น 100% ไม่เอียง • 8 ล้อ Mecanum<br/><strong>หัวจับ:</strong> ถ้วยดูดสุญญากาศ 4+1 + ข้อมือหมุน 180° + ลิฟต์สูง 1.85 ม. + ถาดพักบล็อกที่ 2 (ข้อ 3.4.4)<br/><strong>ข้อดี:</strong> ครบจบทุกวัตถุ พื้นที่บนเฟรมโล่ง • <strong>ข้อจำกัด:</strong> ต้องคุมปั๊มลมสุญญากาศ &amp; 2 เฟรมสไลด์',
+      },
+      B: {
+        name: 'B: 4-Arm Parallel Linkage Walker',
+        tag: 'ก้าวไว & ไม่ใช้ลมดูด',
+        tagBg: '#dbeafe', tagColor: '#1d4ed8',
+        html: '<strong>ขึ้นบันได:</strong> ขาพับคู่ขนาน 4 ขา (2-Bar IK) ไม่มีเสาตั้งเกะกะ • ตัวหุ่นราบขนานพื้น<br/><strong>หัวจับ:</strong> ก้ามปูขนานปลายร่องตัว V หุ้มยาง + ข้อมือหมุน 180° (ไม่ใช้ปั๊มดูด)<br/><strong>ข้อดี:</strong> ก้าวข้ามขั้นไวมาก &amp; น้ำหนักเบา • <strong>ข้อจำกัด:</strong> ต้องซิงค์มุมข้อต่อ 4 ขาให้แม่น',
+      },
+      C: {
+        name: 'C: ล้อดาว 3 แฉก + ก้ามคีบ V & ช่องเก็บ 2 กล่อง',
+        tag: 'จับแน่น & บรรทุกได้ 2 ก้อน',
+        tagBg: '#ffedd5', tagColor: '#c2410c',
+        html: '<strong>ขึ้นบันได:</strong> 4 ชุดล้อดาว 3 แฉก (12 ล้อ) หมุน 120°/ขั้น ปีนขอบ 150 มม. ไม่ต้องมีรางสไลด์<br/><strong>หัวจับ:</strong> ก้ามปูคีบคู่หน้าบุยางกันลื่น + ปลายร่องตัว V จับ Mustika + ข้อมือหมุน 180°<br/><strong>เก็บในตัว:</strong> ถาดเก็บกล่องด้านหลังมีขอบกั้นกันไถล (Earth 350³ × 1 + คีบหน้า × 1 = <strong>2 บล็อกตามกฎข้อ 3.4.4</strong>)',
+      },
+      orig: {
+        name: '04 เดิม: 4 เสาสูง + คานสไลด์หน้า-หลัง',
+        tag: 'แบบตั้งต้น',
+        tagBg: '#e2e8f0', tagColor: '#334155',
+        html: '<strong>ขึ้นบันได:</strong> เสาแนวตั้ง 4 ต้นสูง 520 มม. + คานสไลด์ + 8 ล้อ Mecanum<br/><strong>หัวจับ:</strong> ก้ามปูหนีบด้านข้างแบบเรียบ (ไม่มีข้อมือหมุน 180°)<br/><strong>ข้อดี:</strong> ขนานพื้นเสถียร • <strong>ข้อจำกัด:</strong> เสาสูงเกะกะตอนยืดไปเสากลาง 1.7 ม. &amp; พลิก Sky Block ไม่ได้',
+      },
+    };
+
+    // === Shared Step-by-Step Climber Keyframes (for Models A, B, and orig) ===
+    const STAIR_KEYS = [];
+    const sk = (o) => STAIR_KEYS.push(o);
+    sk({ dur: 0,    x: 1250, y: 450,  z: 0,   yaw: 0, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'เริ่มต้นใน Start Zone (Red Side)', note: 'ขนาดเริ่มต้น ≤ 700×700×700 มม. • เตรียมขึ้น Left_Ramp_Stairs' });
+    sk({ dur: 0.90, x: 2000, y: 1950, z: 0,   yaw: 0, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'เคลื่อนเข้าแนวบันได Left_Ramp_Stairs', note: 'ฐานล้อปกติ 300 มม. (CG กลางฐาน)' });
+    sk({ dur: 0.65, x: 2000, y: 2500, z: 0,   yaw: 0, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'เข้าชิดฐานบันได Left_Ramp_Stairs', note: 'เตรียมยกชุดหน้าข้ามขั้น 1 ไปขั้น 2' });
+    // Jump 1
+    sk({ dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0, span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 1 • ถ่ายน้ำหนักหลัง + ยกตัวสูง +325', note: 'CG อยู่เหนือฐานหลัง C–D' });
+    sk({ dur: 0.45, x: 2000, y: 2500, z: 0,   yaw: 0, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 1 • ยกชุดหน้า A–B พ้นขั้น 2 (+325)', note: 'CG ปลอดภัยเหนือคู่หลัง C–D' });
+    sk({ dur: 0.60, x: 2000, y: 2950, z: 0,   yaw: 0, span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 1 • ยืดขาหน้าถึงขั้น 2 (Y=3250)', note: 'ข้ามขั้น 1 ไปในจังหวะเดียว!' });
+    sk({ dur: 0.30, x: 2000, y: 2950, z: 0,   yaw: 0, span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 1 • วางชุดหน้าบนขั้น 2 (+300 มม.)', note: 'ครบ 8 ล้อรับน้ำหนักคนละขั้น' });
+    sk({ dur: 0.45, x: 2000, y: 2950, z: 0,   yaw: 0, span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'ขั้น 1 • ถ่ายน้ำหนักขึ้นหน้าเหนือ A–B', note: 'เตรียมยกคู่หลังขึ้นขั้น 1' });
+    sk({ dur: 0.40, x: 2000, y: 2950, z: 0,   yaw: 0, span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ขั้น 1 • ยกชุดหลัง C–D พ้นขั้น 1 (+175)', note: 'ไม่หงายหลังตอนยกคู่หลัง' });
+    sk({ dur: 0.50, x: 2000, y: 3100, z: 155, yaw: 0, span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 1 • ดึงคู่หลังวางขั้น 1 (+150)', note: 'C–D อยู่ขั้น 1 • A–B อยู่ขั้น 2' });
+    // Jump 2
+    sk({ dur: 0.40, x: 2000, y: 3100, z: 155, yaw: 0, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 2 • ยกชุดหน้าพ้นขั้น 3 (+480)', note: 'CG ปลอดภัยเหนือคู่หลัง' });
+    sk({ dur: 0.50, x: 2000, y: 3250, z: 155, yaw: 0, span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 2 • ยืดขาหน้าถึงขั้น 3 (Y=3550)', note: 'โครงขนานพื้นตลอดเวลา' });
+    sk({ dur: 0.30, x: 2000, y: 3250, z: 155, yaw: 0, span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 2 • วางชุดหน้าบนขั้น 3 (+450)', note: 'A–B ขั้น 3 • C–D ขั้น 1' });
+    sk({ dur: 0.45, x: 2000, y: 3250, z: 155, yaw: 0, span: 600, abOff: 305, cdOff: 0,   hChOff: 325, chOff: -330, title: 'ขั้น 2 • ถ่ายน้ำหนักขึ้นหน้าเหนือ A–B', note: 'ถ่ายมวลขึ้นขั้น 3' });
+    sk({ dur: 0.40, x: 2000, y: 3250, z: 155, yaw: 0, span: 600, abOff: 305, cdOff: 175, hChOff: 325, chOff: -330, title: 'ขั้น 2 • ยกชุดหลังพ้นขั้น 2 (+330)', note: 'ไม่ทะลุขอบบันได' });
+    sk({ dur: 0.50, x: 2000, y: 3400, z: 305, yaw: 0, span: 300, abOff: 150, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 2 • ดึงชุดหลังวางขั้น 2 (+300)', note: 'C–D ขั้น 2 • A–B ขั้น 3' });
+    // Jump 3
+    sk({ dur: 0.40, x: 2000, y: 3400, z: 305, yaw: 0, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'ขั้น 3 • ยกชุดหน้าพ้น Left_Landing (+630)', note: 'CG ปลอดภัยเหนือคู่หลัง' });
+    sk({ dur: 0.55, x: 2000, y: 3550, z: 305, yaw: 0, span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 3 • ยืดขาหน้าขึ้น Left_Landing (Y=3850)', note: 'พ้นผนังขั้น 3 เรียบร้อย' });
+    sk({ dur: 0.30, x: 2000, y: 3550, z: 305, yaw: 0, span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'ขั้น 3 • วางชุดหน้าบนขอบ L1 (+605)', note: 'ล้อหน้าแตะพื้น L1 สำเร็จ' });
+    sk({ dur: 0.45, x: 2000, y: 3550, z: 305, yaw: 0, span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -330, title: 'ขั้น 3 • ถ่ายน้ำหนักขึ้นหน้าเหนือ A–B บน L1', note: 'มวลทั้งหมดอยู่บน L1' });
+    sk({ dur: 0.45, x: 2000, y: 3550, z: 305, yaw: 0, span: 600, abOff: 300, cdOff: 325, hChOff: 325, chOff: -330, title: 'ขั้น 3 • ยกคู่หลังข้ามขั้น 3 ขึ้น L1 (+630)', note: 'เตรียมเข้าชานพัก Left_Landing' });
+    // Enter L1 -> L2_Stairs_Red
+    sk({ dur: 0.70, x: 2000, y: 4500, z: 605, yaw: 0,     span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'ถึง Left_Landing (L1 • +605 มม.)', note: 'ครบทุกล้อบนชั้น 1 เรียบร้อย' });
+    sk({ dur: 0.60, x: 2000, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'หมุนตัว -90° เข้าสู่ Tier1_RedSide', note: 'หลบขอบ Tier1_Border_Wall' });
+    sk({ dur: 0.80, x: 2900, y: 4500, z: 605, yaw: -1.57, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'วิ่งผ่านช่องเปิดเข้าสู่ Tier1_RedSide', note: 'พ้นแนวกำแพงขอบ L1 100%' });
+    sk({ dur: 0.80, x: 3200, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0, cdOff: 0, hChOff: 120, chOff: 0, title: 'เข้าชิดหน้าบันได L2_Stairs_Red (X=3200)', note: 'เตรียมขึ้นสู่ Tier2_Center (+905 มม.)' });
+    // Climb L2_Stairs_Red
+    sk({ dur: 0.40, x: 3200, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 325, chOff: 190,  title: 'L2 • ถ่ายน้ำหนักหลัง + ดันสูง +930', note: 'CG อยู่เหนือฐานหลังบน L1' });
+    sk({ dur: 0.40, x: 3200, y: 5500, z: 605, yaw: -1.57, span: 300, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 190,  title: 'L2 • ยกชุดหน้าพ้นขอบ L2 (+930)', note: 'ชุดหลังยันพื้น L1 (605)' });
+    sk({ dur: 0.55, x: 3800, y: 5500, z: 605, yaw: -1.57, span: 600, abOff: 325, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'L2 • ยืดขาหน้าข้าม L2_Stairs_Red ถึง L2', note: 'span=600mm ข้ามบันไดพ้น 100%' });
+    sk({ dur: 0.30, x: 3800, y: 5500, z: 605, yaw: -1.57, span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: 340,  title: 'L2 • วางชุดหน้าบน Tier2_Center (+905)', note: 'ชุดหน้าแตะพื้น L2 แล้ว' });
+    sk({ dur: 0.45, x: 3800, y: 5500, z: 605, yaw: -1.57, span: 600, abOff: 300, cdOff: 0,   hChOff: 325, chOff: -330, title: 'L2 • ถ่ายน้ำหนักขึ้นหน้าเหนือ A–B บน L2', note: 'CG อยู่เหนือชุดหน้าบน L2' });
+    sk({ dur: 0.40, x: 3800, y: 5500, z: 605, yaw: -1.57, span: 600, abOff: 300, cdOff: 325, hChOff: 325, chOff: -330, title: 'L2 • ยกชุดหลังพ้นบันได (+930)', note: 'ไม่หงายหลังตอนยกคู่หลัง' });
+    sk({ dur: 0.55, x: 4550, y: 5500, z: 905, yaw: -1.57, span: 300, abOff: 0,   cdOff: 0,   hChOff: 120, chOff: 0,    title: 'ขึ้นถึงชั้นบนสุด Tier2_Center (+905 มม.) สำเร็จ!', note: 'ลองกดสลับแบบหุ่นหรือกด "โชว์จับ 3 วัตถุ" ด้านบนได้เลย!' });
+
+    // === Tri-Star Continuous Stair Path (Model C) ===
+    const TRISTAR_KEYS = [];
+    const tk = (o) => TRISTAR_KEYS.push(o);
+    tk({ dur: 0,    x: 1250, y: 450,  yaw: 0,     axis: 'none', title: 'เริ่มต้นใน Start Zone (Red Side)', note: 'Tri-Star 4 ชุด (12 ล้อ) ไม่ต้องมีรางยก' });
+    tk({ dur: 1.0,  x: 2000, y: 2350, yaw: 0,     axis: 'none', title: 'วิ่งตรงเข้าหน้าบันได Left_Ramp_Stairs', note: 'พร้อมหมุนล้อดาว 3 แฉกปีนขอบ 150 มม.' });
+    tk({ dur: 5.5,  x: 2000, y: 4500, yaw: 0,     axis: 'Y',    title: 'ล้อดาว 3 แฉกหมุนปีน Left_Ramp_Stairs (0 → 600 มม.)', note: 'สังเกตตัวหุ่นเอียง/โยกตามขั้นบันไดจริง!' });
+    tk({ dur: 0.7,  x: 2000, y: 4500, yaw: -1.57, axis: 'none', title: 'ถึง Left_Landing • หมุนตัวเข้า Tier1_RedSide', note: 'ระวังการสไลด์ข้าง (Strafe) ยากกว่าล้อ Mecanum' });
+    tk({ dur: 0.9,  x: 2900, y: 4500, yaw: -1.57, axis: 'none', title: 'วิ่งผ่านช่องเปิดเข้าพื้น L1', note: 'หลบแนวกำแพงขอบ L1' });
+    tk({ dur: 0.9,  x: 3300, y: 5500, yaw: -1.57, axis: 'none', title: 'เข้าหน้าบันได L2_Stairs_Red (X=3300)', note: 'เตรียมหมุนล้อดาวขึ้นสู่ L2 (+900 มม.)' });
+    tk({ dur: 3.0,  x: 4550, y: 5500, yaw: -1.57, axis: 'X',    title: 'ล้อดาว 3 แฉกปีน L2_Stairs_Red (600 → 900 มม.)', note: 'จบถึง Tier2_Center ด้วยกลไกหมุนแฉกอย่างเดียว!' });
+
+    // === 3-Object End-Effector Showcase on Tier2_Center (All 4 Models!) ===
+    // headY = EXACT world-Y of suction-cup tips / gripper contact (mm->m) so every grasp touches flush!
+    // Earth 350³ resting on marker (top=1.260m), Sky 200³ (top=1.110m, flips 180° Blue->Red!), Mustika Ø210 (top=1.110m -> Center_Pillar 1.805m)
+    const OBJ_KEYS = [];
+    const ok = (o) => OBJ_KEYS.push(o);
+    ok({ dur: 0,    x: 4900, y: 5500, yaw: 3.14,  headY: 1.48, boom: 0.14, flip: 0, jaw: 0.21, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '1) เตรียมจับ Earth Block 350³ มม. (600 กรัม)', note: 'โมเดล A มีถาดพักบล็อกที่ 2 ด้านหลัง (กฎข้อ 3.4.4)' });
+    ok({ dur: 0.90, x: 4900, y: 5300, yaw: 3.14,  headY: 1.48, boom: 0.35, flip: 0, jaw: 0.21, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '1) ยื่นหัวจับเข้าหา Earth Block 350³', note: 'หัวดูดลงด้านบนตรงๆ ไม่กินพื้นที่ข้างกล่อง' });
+    ok({ dur: 0.55, x: 4900, y: 5300, yaw: 3.14,  headY: 1.26, boom: 0.35, flip: 0, jaw: 0.18, hold: 1, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '1) ล็อกจับ Earth Block 350³ (แนบสนิทผิวบน)', note: 'พร้อมยกสูงวางซ้อนชั้น 2 (+350 มม.)' });
+    ok({ dur: 1.00, x: 4900, y: 5300, yaw: 3.14,  headY: 1.69, boom: 0.35, flip: 0, jaw: 0.18, hold: 1, eZ: 1.515, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '1) ยก Earth Block ลอยสูง +430 มม.', note: 'ยกพ้นพื้นสนามตามกฎข้อ 3.5.3 (ห้ามลาก/ผลัก)' });
+    ok({ dur: 0.80, x: 4900, y: 5300, yaw: 3.14,  headY: 1.26, boom: 0.35, flip: 0, jaw: 0.21, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '1) วาง Earth Block กลับอย่างนิ่มนวล', note: 'ต่อไป: หมุนไปจับ Sky Block 200³ เพื่อพลิกสี!' });
+    // Sky Block 200³ + 180° Wrist Flip (Blue top -> Red top!)
+    ok({ dur: 1.00, x: 4900, y: 5700, yaw: 0,     headY: 1.48, boom: 0.35, flip: 0, jaw: 0.16, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '2) หมุนเข้าหา Sky Block 200³ (ด้านน้ำเงินหงายอยู่!)', note: 'ข้อ 3.5.8: อนุญาตให้พลิกเปลี่ยนเป็นสีทีมเราได้' });
+    ok({ dur: 0.50, x: 4900, y: 5700, yaw: 0,     headY: 1.11, boom: 0.35, flip: 0, jaw: 0.11, hold: 2, eZ: 1.085, sZ: 1.01, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '2) จับ Sky Block 200³ (ใช้ 4 ถ้วยดูด / ก้ามปู)', note: 'กำลังยกขึ้นกลางอากาศเพื่อหมุนข้อมือ 180°' });
+    ok({ dur: 0.70, x: 4900, y: 5700, yaw: 0,     headY: 1.46, boom: 0.35, flip: 0, jaw: 0.11, hold: 2, eZ: 1.085, sZ: 1.36, sFlip: Math.PI, mX: 5260, mY: 5500, mZ: 1.005, title: '2) ยก Sky Block ลอยกลางอากาศ (+350 มม.)', note: 'สีน้ำเงินยังอยู่ด้านบน — เตรียมพลิก!' });
+    ok({ dur: 1.00, x: 4900, y: 5700, yaw: 0,     headY: 1.46, boom: 0.35, flip: Math.PI, jaw: 0.11, hold: 2, eZ: 1.085, sZ: 1.36, sFlip: 0, mX: 5260, mY: 5500, mZ: 1.005, title: '2) ข้อมือหมุน 180° พลิกเป็นสีแดงแล้ว!', note: 'แย่งชิงคะแนน +80 บน L2 ได้ทันที! (04 เดิมพลิกไม่ได้)' });
+    ok({ dur: 0.70, x: 4900, y: 5700, yaw: 0,     headY: 1.11, boom: 0.35, flip: Math.PI, jaw: 0.16, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5260, mY: 5500, mZ: 1.005, title: '2) วาง Sky Block (สีแดงหงายขึ้น!) เรียบร้อย', note: 'ต่อไป: หยิบลูกวอลเลย์บอล Mustika ขึ้นเสากลาง 1,700 มม.!' });
+    // Mustika Volleyball Ø210 mm -> Center_Pillar (Z=1700 mm!)
+    ok({ dur: 1.00, x: 4920, y: 5500, yaw: -1.57, headY: 1.48, boom: 0.34, flip: 0, jaw: 0.16, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5260, mY: 5500, mZ: 1.005, title: '3) หันเข้าหาลูกวอลเลย์บอล Mustika (Ø210 มม.)', note: 'หน้าเสากลาง Center_Pillar (สูง 1,700 มม.)' });
+    ok({ dur: 0.55, x: 4920, y: 5500, yaw: -1.57, headY: 1.11, boom: 0.34, flip: 0, jaw: 0.105, hold: 3, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5260, mY: 5500, mZ: 1.005, title: '3) จับ Mustika (ถ้วยดูดกลาง Ø72 / ปลายตัว V)', note: 'กำลังยืดลิฟต์ 2 ชั้นขึ้นเหนือปากเสา 1,700 มม.' });
+    ok({ dur: 1.30, x: 4920, y: 5500, yaw: -1.57, headY: 1.905, boom: 0.34, flip: 0, jaw: 0.105, hold: 3, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5260, mY: 5500, mZ: 1.80, title: '3) ยืดลิฟต์ 2 ชั้นสูง 1,800 มม. พ้นปากเสากลาง!', note: 'ลิฟต์เตี้ยไม่ชนเสาเพราะกลไกขึ้นบันไดซ่อนด้านล่าง' });
+    ok({ dur: 0.90, x: 5160, y: 5500, yaw: -1.57, headY: 1.905, boom: 0.34, flip: 0, jaw: 0.105, hold: 3, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5500, mY: 5500, mZ: 1.80, title: '3) เคลื่อน Mustika มาอยู่กึ่งกลางหลุมเสากลาง', note: 'พิกัดเสา (X=5500, Y=5500, หลุม Ø180 ลึก 100 มม.)' });
+    ok({ dur: 0.70, x: 5160, y: 5500, yaw: -1.57, headY: 1.805, boom: 0.34, flip: 0, jaw: 0.16, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5500, mY: 5500, mZ: 1.70, title: '3) หย่อน Mustika ลงเสากลางสำเร็จ! (+250 คะแนน)', note: 'ดูดจากด้านบนลงตรงๆ ไม่ติดขอบท่อ PVC!' });
+    ok({ dur: 0.70, x: 4820, y: 5500, yaw: -1.57, headY: 1.48, boom: 0.14, flip: 0, jaw: 0.18, hold: 0, eZ: 1.085, sZ: 1.01, sFlip: 0, mX: 5500, mY: 5500, mZ: 1.70, title: 'ถอยหดลิฟต์เรียบร้อย (ไม่สัมผัส Mustika)', note: 'ลองกดสลับ A / B / C / 04 เดิมเพื่อเทียบหัวจับได้เลย!' });
+
+    // === Animation Helpers ===
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     const lerp = (a, b, t) => a + (b - a) * t;
+    const lerpAngle = (a, b, t) => {
+      const d = ((((b - a) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      return a + d * t;
+    };
+    const smoothstep = (e0, e1, x) => {
+      const u = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return u * u * (3 - 2 * u);
+    };
 
-    // Fast O(1) analytic height matching exact FreeCAD table (zero per-frame raycast lag!)
-    function sampleFieldSurfaceY(wx, wz, fallbackY) {
-      const x = wx * 1000;
-      const y = -wz * 1000;
-      if (x >= 4000 && x <= 7000 && y >= 4000 && y <= 7000) return 0.9; // Tier2_Center
-      if (x >= 2500 && x <= 8500 && y >= 2500 && y <= 8500) return 0.6; // Tier1
-      if (x >= 1500 && x <= 2500 && y >= 4000 && y <= 5000) return 0.6; // Left_Landing
-      if (x >= 1500 && x <= 2500 && y >= 2800 && y < 4000) {
-        const frac = Math.min(1, Math.max(0, (y - 2800) / 1200));
-        return Math.round(frac * 4) * 0.15;
+    // Exact Tri-Star step height & carrier rotation over stair risers
+    function evalTriStarCluster(posMm, edges, baseZ) {
+      let z = baseZ;
+      let rot = 0;
+      for (const edge of edges) {
+        const u = smoothstep(edge - 125, edge + 75, posMm);
+        const arc = Math.sin(u * Math.PI) * 0.024; // slight arc vaulting over riser edge
+        z += u * 0.15 + arc;
+        rot -= u * ((Math.PI * 2) / 3); // 120° forward climb rotation per step!
       }
-      return fallbackY >= 0 ? fallbackY : 0;
+      return { y: z + C_HUB_H, rot };
     }
 
+    function buildStarts(arr) {
+      const starts = [0];
+      let tot = 0;
+      for (let i = 1; i < arr.length; i++) { tot += arr[i].dur; starts.push(tot); }
+      return { starts, tot };
+    }
+    const stairTime = buildStarts(STAIR_KEYS);
+    const triTime = buildStarts(TRISTAR_KEYS);
+    const objTime = buildStarts(OBJ_KEYS);
+
+    let activeModel = 'C';
+    let activeMode = 'stairs';
     let time = 0, playing = true, speed = 1, lastTs = null, followCam = false;
-    let prevX = 2000, prevY = 1950, prevYaw = 0;
-    let curYAB = 0, curYCD = 0, curHCh = 0.12;
+    let prevX = 1250, prevY = 450, prevYaw = 0;
+
     const slider = document.getElementById('slider');
     const btnPlay = document.getElementById('btnPlay');
     const phaseTitle = document.getElementById('phaseTitle');
@@ -442,102 +938,305 @@
     const timeTxt = document.getElementById('timeTxt');
     const poseReadout = document.getElementById('poseReadout');
     const debugReadout = document.getElementById('debugReadout');
+    const specName = document.getElementById('specName');
+    const specTag = document.getElementById('specTag');
+    const specLines = document.getElementById('specLines');
     const btnCopyDebug = document.getElementById('btnCopyDebug');
     let lastDebugText = '';
 
-    function updateRobot(t) {
-      let i = 0;
-      if (t >= tot) i = KEYS.length - 2;
-      else while (i < KEYS.length - 2 && t >= starts[i + 1]) i++;
-      const a = KEYS[i], b = KEYS[i + 1];
-      const u = b.dur > 0 ? Math.min(1, Math.max(0, (t - starts[i]) / b.dur)) : 1;
-      const e = ease(u);
+    function getActiveRobotGroup() {
+      return activeModel === 'A' ? modelA : activeModel === 'B' ? modelB : activeModel === 'C' ? modelC : modelOrig;
+    }
 
-      const x = lerp(a.x, b.x, e);
-      const y = lerp(a.y, b.y, e);
-      const zFallback = lerp(a.z, b.z, e) / 1000;
-      const yaw = lerp(a.yaw, b.yaw, e);
-      const span = lerp(a.span, b.span, e) / 1000;
-      const abOff = lerp(a.abOff, b.abOff, e) / 1000;
-      const cdOff = lerp(a.cdOff, b.cdOff, e) / 1000;
-      const hChOff = lerp(a.hChOff, b.hChOff, e) / 1000;
+    function getActiveTimeline() {
+      if (activeMode === 'objects') return { keys: OBJ_KEYS, ...objTime };
+      if (activeModel === 'C') return { keys: TRISTAR_KEYS, ...triTime };
+      return { keys: STAIR_KEYS, ...stairTime };
+    }
 
-      const yAB = lerp(a.z + a.abOff, b.z + b.abOff, e) / 1000;
-      const yCD = lerp(a.z + a.cdOff, b.z + b.cdOff, e) / 1000;
-      const hCh = lerp(a.z + a.hChOff, b.z + b.hChOff, e) / 1000;
-      const chOff = lerp(a.chOff ?? 0, b.chOff ?? 0, e) / 1000;
-      const place = lerp(a.place ?? 0, b.place ?? 0, e);
-      const pick = lerp(a.pick ?? 0, b.pick ?? 0, e);
-      const isCarried = (b.carried ?? 0) >= 0.5;
+    function applyModelVisibility() {
+      modelA.visible = false;
+      modelB.visible = false;
+      modelC.visible = activeModel === 'C';
+      modelOrig.visible = activeModel === 'orig';
+      demoGroup.visible = activeMode === 'objects';
+      aBufferBlock.visible = activeMode === 'objects';
 
+      const spec = MODEL_SPECS[activeModel];
+      specName.textContent = spec.name;
+      specTag.textContent = spec.tag;
+      specTag.style.background = spec.tagBg;
+      specTag.style.color = spec.tagColor;
+      specLines.innerHTML = spec.html;
+
+      document.querySelectorAll('.model-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.model === activeModel));
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === activeMode));
+    }
+
+    function setCameraForMode() {
+      if (activeMode === 'objects') {
+        camera.position.set(2.8, 2.35, -3.1);
+        controls.target.set(5.15, 1.32, -5.5);
+      } else {
+        camera.position.set(1.0, 3.2, 1.2);
+        controls.target.set(2.5, 0.45, -4.0);
+      }
+    }
+
+    // Update elevator + boom + wrist pose for models A, B, C
+    function setElevator(mast1, mast2, carriage, boom, wrist, elev, boomLen, flipRad) {
+      const s1 = Math.max(0, Math.min(0.42, (elev - 0.30) * 0.55));
+      const s2 = Math.max(0, elev - 0.46);
+      mast1.position.y = 0.26 + s1;
+      mast2.position.y = 0.26 + s2 * 0.92;
+      carriage.position.y = elev;
+      boom.scale.z = boomLen / 0.44;
+      boom.position.set(0, 0, -boomLen / 2);
+      wrist.position.set(0, 0, -boomLen);
+      wrist.rotation.z = flipRad;
+    }
+
+    // Apply pose to Models A, B, or Orig using (x, y, yaw, span, yAB, yCD, hCh, chOff)
+    function poseStepperRobot(x, y, yaw, span, yAB, yCD, hCh, chOff, elev, boomLen, flip, jawOpen) {
       const basePos = fc(x, y, 0);
-      robot.position.set(basePos.x, 0, basePos.z);
-      robot.rotation.y = yaw;
-
-      // Spin all 8 Mecanum wheels using real inverse kinematics (forward + diagonal strafe + yaw)
       const dxW = (x - prevX) / 1000;
       const dyW = (y - prevY) / 1000;
       const dYaw = yaw - prevYaw;
       prevX = x; prevY = y; prevYaw = yaw;
       const fwd = dxW * Math.sin(-yaw) + dyW * Math.cos(-yaw);
       const strafe = dxW * Math.cos(-yaw) - dyW * Math.sin(-yaw);
-      const wheelR = 0.04;
-      for (const wr of wheelRefs) {
-        wr.mesh.rotation.x -= (fwd + strafe * wr.sideSign * wr.axleSign + dYaw * 0.28 * wr.sideSign) / wheelR;
+
+      if (activeModel === 'orig') {
+        modelOrig.position.set(basePos.x, 0, basePos.z);
+        modelOrig.rotation.y = yaw;
+        oBogieAB.position.set(0, yAB, -span / 2);
+        oBogieCD.position.set(0, yCD,  span / 2);
+        oChassis.position.set(0, hCh + 0.027, chOff);
+        const beamLen = Math.max(span + 0.22, Math.abs(chOff) * 2 + 0.22);
+        oBeamL.scale.z = beamLen / 0.60;
+        oBeamR.scale.z = beamLen / 0.60;
+        oBeamL.position.set(-0.19, hCh + 0.025, 0);
+        oBeamR.position.set( 0.19, hCh + 0.025, 0);
+        const oGripY = activeMode === 'objects' ? Math.max(hCh + 0.055, elev) : hCh + 0.055;
+        oBoxGrp.position.set(0, oGripY, activeMode === 'objects' ? -boomLen : chOff);
+        oJawL.position.x = -jawOpen;
+        oJawR.position.x =  jawOpen;
+        for (const wr of origWheels) {
+          wr.mesh.rotation.x -= (fwd + strafe * wr.sideSign * wr.axleSign + dYaw * 0.28 * wr.sideSign) / 0.04;
+        }
+        return beamLen;
       }
 
-      bogieAB.position.set(0, yAB, -span / 2);
-      bogieCD.position.set(0, yCD,  span / 2);
-      chassis.position.set(0, hCh + 0.027, chOff);
-      // Gripper arms & rails stay ALWAYS visible; only the box itself toggles!
-      boxGrp.visible = true;
-      boxMesh.visible = isCarried;
-      waitingBox.visible = !isCarried;
-      // Gripper slides forward to pick up at Left_Landing or deposit on Green_Corner_Pad
-      const slideAmt = place > 0 ? Math.min(1, place / 0.6) : pick;
-      const boxSlideZ = slideAmt > 0 ? lerp(chOff, -0.34, slideAmt) : chOff;
-      const boxDropY = place > 0.35
-        ? lerp(hCh + 0.055, 0.902, Math.min(1, (place - 0.35) / 0.35))
-        : pick > 0
-          ? lerp(hCh + 0.055, 0.602, pick * 0.6)
-          : hCh + 0.055;
-      const jawOpen = place > 0.7 ? lerp(0.185, 0.225, (place - 0.7) / 0.3) : pick > 0.6 ? lerp(0.185, 0.22, (pick - 0.6) / 0.4) : 0.185;
-      boxGrp.position.set(0, boxDropY, boxSlideZ);
-      jawL.position.x = -jawOpen;
-      jawR.position.x =  jawOpen;
+      if (activeModel === 'A') {
+        modelA.position.set(basePos.x, 0, basePos.z);
+        modelA.rotation.y = yaw;
+        aBogieAB.position.set(0, yAB, -span / 2);
+        aBogieCD.position.set(0, yCD,  span / 2);
+        const deckY = hCh + 0.055;
+        aChassis.position.set(0, deckY, chOff);
+        const beamLen = Math.max(span + 0.22, Math.abs(chOff) * 2 + 0.22);
+        aBeamL.scale.z = beamLen / 0.60;
+        aBeamR.scale.z = beamLen / 0.60;
+        aBeamL.position.set(-0.23, deckY - 0.025, 0);
+        aBeamR.position.set( 0.23, deckY - 0.025, 0);
+        // Update compact inverted vertical actuator rods (no protruding top poles!)
+        for (const act of aActuators) {
+          const zB = act.bogie.position.z + act.dz;
+          const yLow = act.bogie.position.y + 0.04;
+          const yHigh = deckY - 0.01;
+          act.rod.position.set(act.sx, (yLow + yHigh) / 2, zB);
+          act.rod.scale.set(1, Math.max(0.02, yHigh - yLow), 1);
+          act.housing.position.set(act.sx, deckY - 0.025, zB);
+        }
+        setElevator(aMastStage1, aMastStage2, aCarriage, aBoom, aWristGrp, elev, boomLen, flip);
+        for (const wr of aWheels) {
+          wr.mesh.rotation.x -= (fwd + strafe * wr.sideSign * wr.axleSign + dYaw * 0.28 * wr.sideSign) / 0.04;
+        }
+        return beamLen;
+      }
 
-      const beamLen = Math.max(span + 0.22, Math.abs(chOff) * 2 + 0.22);
-      beamMeshL.scale.z = beamLen / 0.60;
-      beamMeshR.scale.z = beamLen / 0.60;
-      beamMeshL.position.set(-0.23, hCh + 0.025, 0);
-      beamMeshR.position.set( 0.23, hCh + 0.025, 0);
+      if (activeModel === 'B') {
+        modelB.position.set(basePos.x, 0, basePos.z);
+        modelB.rotation.y = yaw;
+        // Keep central body slightly shifted (≤ ±0.16 m) for natural quadruped balance
+        const bChOff = Math.max(-0.16, Math.min(0.16, chOff * 0.5));
+        const deckY = Math.max(yAB, yCD) + 0.215;
+        bChassis.position.set(0, deckY, bChOff);
+        for (const leg of bLegs) {
+          const hipZ = bChOff + leg.szHip;
+          const hipY = deckY - 0.01;
+          const targetZ = leg.isFront ? -span / 2 : span / 2;
+          const targetY = (leg.isFront ? yAB : yCD) + B_WHEEL_R;
+          const { kz, ky } = solve2BarIK(targetZ - hipZ, targetY - hipY, B_L1, B_L2, leg.bendSign);
+          const kneeZ = hipZ + kz;
+          const kneeY = hipY + ky;
+          leg.hip.position.set(leg.sx, hipY, hipZ);
+          leg.knee.position.set(leg.sx, kneeY, kneeZ);
+          // Parallel dual-bar linkage visually keeps foot vertical!
+          placeBarYZ(leg.uBarA, leg.sx, hipY + 0.014, hipZ, kneeY + 0.014, kneeZ);
+          placeBarYZ(leg.uBarB, leg.sx, hipY - 0.014, hipZ, kneeY - 0.014, kneeZ);
+          placeBarYZ(leg.lBarA, leg.sx, kneeY + 0.014, kneeZ, targetY + 0.014, targetZ);
+          placeBarYZ(leg.lBarB, leg.sx, kneeY - 0.014, kneeZ, targetY - 0.014, targetZ);
+          leg.foot.position.set(leg.sx, targetY, targetZ);
+          leg.wheel.rotation.x -= (fwd + strafe * leg.sideSign * (leg.isFront ? -1 : 1) + dYaw * 0.24 * leg.sideSign) / B_WHEEL_R;
+        }
+        setElevator(bMastStage1, bMastStage2, bCarriage, bBoom, bWrist, elev, boomLen, flip);
+        bJawL.position.x = -jawOpen;
+        bJawR.position.x =  jawOpen;
+        return span;
+      }
 
-      slider.value = Math.round((t / tot) * 1000);
-      if (phaseTitle) phaseTitle.textContent = b.title;
-      if (phaseNote) phaseNote.textContent = b.note;
-      timeTxt.textContent = `${t.toFixed(1)} / ${tot.toFixed(1)} วินาที`;
-      poseReadout.textContent = `พิกัด (mm): X=${Math.round(x)} Y=${Math.round(y)} Z=${Math.round(Math.max(yAB, yCD) * 1000)}`;
-      lastDebugText =
-        `[t=${t.toFixed(2)}s/${tot.toFixed(2)}s | step=${i + 1}/${KEYS.length - 1} "${b.title}"] ` +
-        `base=(X:${Math.round(x)}, Y:${Math.round(y)}, Z_ref:${Math.round(lerp(a.z, b.z, e))}) yaw=${Math.round((yaw * 180) / Math.PI)}° | ` +
-        `span=${Math.round(span * 1000)}mm beamLen=${Math.round(beamLen * 1000)}mm | ` +
-        `yAB=${Math.round(yAB * 1000)}mm yCD=${Math.round(yCD * 1000)}mm hCh=${Math.round(hCh * 1000)}mm | ` +
-        `cam=(${camera.position.x.toFixed(2)},${camera.position.y.toFixed(2)},${camera.position.z.toFixed(2)})`;
+      // Model C (in objects showcase mode — seated cleanly on Tier2_Center yAB=0.905!)
+      modelC.position.set(basePos.x, yAB, basePos.z);
+      modelC.rotation.y = yaw;
+      modelC.rotation.x = 0;
+      cBody.position.set(0, C_HUB_H + 0.04, 0);
+      for (const cl of cClusters) {
+        cl.group.position.y = C_HUB_H;
+        cl.group.rotation.x = 0;
+      }
+      setElevator(cMastStage1, cMastStage2, cCarriage, cBoom, cWrist, elev, boomLen, flip);
+      cJawL.position.x = -jawOpen;
+      cJawR.position.x =  jawOpen;
+      return C_WHEELBASE;
+    }
+
+    function updateSimulation(t) {
+      const tl = getActiveTimeline();
+      const KEYS = tl.keys;
+      let i = 0;
+      if (t >= tl.tot) i = KEYS.length - 2;
+      else while (i < KEYS.length - 2 && t >= tl.starts[i + 1]) i++;
+      const a = KEYS[i], b = KEYS[i + 1];
+      const u = b.dur > 0 ? Math.min(1, Math.max(0, (t - tl.starts[i]) / b.dur)) : 1;
+      const e = ease(u);
+
+      let x = 0, y = 0, yaw = 0, infoText = '';
+
+      if (activeMode === 'objects') {
+        x = lerp(a.x, b.x, e);
+        y = lerp(a.y, b.y, e);
+        yaw = lerpAngle(a.yaw, b.yaw, e);
+        const z = 0.905;
+        const headY = lerp(a.headY, b.headY, e);
+        const boom = lerp(a.boom, b.boom, e);
+        const flip = activeModel === 'orig' ? 0 : lerp(a.flip, b.flip, e);
+        const jaw = lerp(a.jaw, b.jaw, e);
+        const hold = u < 0.5 ? a.hold : b.hold;
+        // Exact per-model carriage Y so suction cups / gripper tips kiss headY precisely!
+        const aDeckY = z + 0.12 + 0.055;
+        const bDeckY = z + 0.215;
+        const cDeckY = z + C_HUB_H + 0.04;
+        const relElev = activeModel === 'A'
+          ? headY + 0.118 - aDeckY
+          : activeModel === 'B'
+            ? headY + 0.06 - bDeckY
+            : activeModel === 'C'
+              ? headY + 0.03 - cDeckY
+              : headY - 0.18;
+        poseStepperRobot(x, y, yaw, 0.30, z, z, z + 0.12, 0, Math.max(0.24, relElev), boom, flip, jaw);
+
+        // Update 3 Demo Objects
+        const eZ = lerp(a.eZ, b.eZ, e);
+        const sZ = lerp(a.sZ, b.sZ, e);
+        const sFlip = activeModel === 'orig' ? Math.PI : lerp(a.sFlip, b.sFlip, e);
+        const mX = lerp(a.mX, b.mX, e);
+        const mY = lerp(a.mY, b.mY, e);
+        const mZ = lerp(a.mZ, b.mZ, e);
+        demoEarth.position.copy(fc(4900, 4950, eZ * 1000));
+        demoSky.position.copy(fc(4900, 6050, sZ * 1000));
+        demoSky.rotation.z = sFlip;
+        demoMustika.position.copy(fc(mX, mY, mZ * 1000));
+
+        infoText = `hold=${hold === 1 ? 'Earth350' : hold === 2 ? 'Sky200' : hold === 3 ? 'Mustika' : 'none'} headY=${Math.round(headY * 1000)}mm wrist=${Math.round((flip * 180) / Math.PI)}°`;
+      } else if (activeModel === 'C') {
+        x = lerp(a.x, b.x, e);
+        y = lerp(a.y, b.y, e);
+        yaw = lerpAngle(a.yaw, b.yaw, e);
+        const basePos = fc(x, y, 0);
+        let front = { y: C_HUB_H, rot: 0 }, rear = { y: C_HUB_H, rot: 0 };
+        if (b.axis === 'Y') {
+          front = evalTriStarCluster(y + 210, [2800, 3100, 3400, 3700], 0);
+          rear  = evalTriStarCluster(y - 210, [2800, 3100, 3400, 3700], 0);
+        } else if (b.axis === 'X') {
+          front = evalTriStarCluster(x + 210, [3700, 4000], 0.60);
+          rear  = evalTriStarCluster(x - 210, [3700, 4000], 0.60);
+        } else if (y >= 4000 && x < 3700) {
+          front = rear = { y: 0.60 + C_HUB_H, rot: 0 };
+        } else if (x >= 4000) {
+          front = rear = { y: 0.90 + C_HUB_H, rot: 0 };
+        }
+        const hubMid = (front.y + rear.y) / 2;
+        const pitch = Math.atan2(front.y - rear.y, C_WHEELBASE);
+        modelC.position.set(basePos.x, hubMid - C_HUB_H, basePos.z);
+        modelC.rotation.y = yaw;
+        modelC.rotation.x = pitch;
+        cBody.position.set(0, C_HUB_H + 0.04, 0);
+        for (const cl of cClusters) {
+          cl.group.position.y = C_HUB_H;
+          cl.group.rotation.x = cl.isFront ? front.rot : rear.rot;
+        }
+        setElevator(cMastStage1, cMastStage2, cCarriage, cBoom, cWrist, 0.52, 0.18, 0);
+        cJawL.position.x = -0.17;
+        cJawR.position.x =  0.17;
+        infoText = `pitch=${((pitch * 180) / Math.PI).toFixed(1)}° hubF=${Math.round(front.y * 1000)}mm hubR=${Math.round(rear.y * 1000)}mm`;
+      } else {
+        x = lerp(a.x, b.x, e);
+        y = lerp(a.y, b.y, e);
+        yaw = lerpAngle(a.yaw, b.yaw, e);
+        const span = lerp(a.span, b.span, e) / 1000;
+        const yAB = lerp(a.z + a.abOff, b.z + b.abOff, e) / 1000;
+        const yCD = lerp(a.z + a.cdOff, b.z + b.cdOff, e) / 1000;
+        const hCh = lerp(a.z + a.hChOff, b.z + b.hChOff, e) / 1000;
+        const chOff = lerp(a.chOff ?? 0, b.chOff ?? 0, e) / 1000;
+        const beamLen = poseStepperRobot(x, y, yaw, span, yAB, yCD, hCh, chOff, 0.46, 0.14, 0, 0.18);
+        infoText = `span=${Math.round(span * 1000)}mm beam=${Math.round(beamLen * 1000)}mm yAB=${Math.round(yAB * 1000)} yCD=${Math.round(yCD * 1000)}`;
+      }
+
+      slider.value = Math.round((t / tl.tot) * 1000);
+      phaseTitle.textContent = b.title;
+      phaseNote.textContent = b.note;
+      timeTxt.textContent = `${t.toFixed(1)} / ${tl.tot.toFixed(1)} วินาที`;
+      const zShow = activeModel === 'C' && activeMode === 'stairs' ? Math.round((modelC.position.y) * 1000) : Math.round(lerp(a.z ?? 905, b.z ?? 905, e));
+      poseReadout.textContent = `พิกัด (mm): X=${Math.round(x)} Y=${Math.round(y)} Z=${zShow}`;
+      lastDebugText = `[${activeModel}/${activeMode} | t=${t.toFixed(2)}s/${tl.tot.toFixed(2)}s | step=${i + 1}/${KEYS.length - 1} "${b.title}"] base=(${Math.round(x)},${Math.round(y)}) yaw=${Math.round((yaw * 180) / Math.PI)}° | ${infoText}`;
       debugReadout.textContent = lastDebugText;
 
       if (followCam) {
-        controls.target.lerp(new THREE.Vector3(basePos.x, hCh + 0.25, basePos.z), 0.12);
+        const g = getActiveRobotGroup();
+        controls.target.lerp(new THREE.Vector3(g.position.x, g.position.y + (activeMode === 'objects' ? 1.15 : 0.45), g.position.z), 0.12);
       }
     }
 
-    // UI Controls
+    // === UI Controls ===
+    document.querySelectorAll('.model-btn').forEach((btn) => btn.addEventListener('click', () => {
+      activeModel = btn.dataset.model;
+      applyModelVisibility();
+      const tl = getActiveTimeline();
+      if (time > tl.tot) time = tl.tot;
+      lastTs = null;
+      updateSimulation(time);
+    }));
+    document.querySelectorAll('.mode-btn').forEach((btn) => btn.addEventListener('click', () => {
+      activeMode = btn.dataset.mode;
+      time = 0;
+      playing = true;
+      btnPlay.textContent = 'หยุด';
+      lastTs = null;
+      applyModelVisibility();
+      setCameraForMode();
+      updateSimulation(0);
+    }));
     btnPlay.addEventListener('click', () => {
-      if (time >= tot - 0.02) time = 0;
+      const tl = getActiveTimeline();
+      if (time >= tl.tot - 0.02) time = 0;
       playing = !playing;
       btnPlay.textContent = playing ? 'หยุด' : 'เล่น';
       if (playing) lastTs = null;
     });
-    document.getElementById('btnReset').addEventListener('click', () => { time = 0; lastTs = null; updateRobot(0); });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      time = 0; lastTs = null; updateSimulation(0);
+    });
     btnCopyDebug.addEventListener('click', () => {
       if (!lastDebugText) return;
       navigator.clipboard?.writeText(lastDebugText);
@@ -546,9 +1245,10 @@
       setTimeout(() => { btnCopyDebug.textContent = orig; }, 1200);
     });
     slider.addEventListener('input', () => {
+      const tl = getActiveTimeline();
       playing = false; btnPlay.textContent = 'เล่น';
-      time = (Number(slider.value) / 1000) * tot;
-      updateRobot(time);
+      time = (Number(slider.value) / 1000) * tl.tot;
+      updateSimulation(time);
     });
     document.querySelectorAll('.spd').forEach((b) => b.addEventListener('click', () => {
       speed = Number(b.dataset.spd);
@@ -557,9 +1257,19 @@
     document.querySelectorAll('.cam-btn').forEach((b) => b.addEventListener('click', () => {
       const m = b.dataset.cam;
       followCam = m === 'follow';
-      if (m === 'stairs') { camera.position.set(0.4, 2.2, -0.5); controls.target.set(2.2, 0.35, -3.5); }
+      const g = getActiveRobotGroup();
+      if (m === 'stairs') { camera.position.set(0.35, 1.9, -0.8); controls.target.set(2.2, 0.35, -3.5); }
       else if (m === 'overview') { camera.position.set(5.5, 11.5, 3.8); controls.target.set(5.5, 0.3, -5.5); }
-      else if (m === 'follow') { camera.position.set(robot.position.x - 1.8, robot.position.y + 1.5, robot.position.z + 1.8); }
+      else if (m === 'gripper') {
+        if (activeMode === 'objects') {
+          camera.position.set(2.9, 2.35, -3.2);
+          controls.target.set(5.15, 1.32, -5.5);
+        } else {
+          camera.position.set(g.position.x - 1.9, g.position.y + 1.3, g.position.z + 1.9);
+          controls.target.set(g.position.x, g.position.y + 0.55, g.position.z);
+        }
+      }
+      else if (m === 'follow') { camera.position.set(g.position.x - 1.8, g.position.y + 1.4, g.position.z + 1.8); controls.target.set(g.position.x, g.position.y + 0.45, g.position.z); }
     }));
 
     window.addEventListener('resize', () => {
@@ -568,20 +1278,23 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    applyModelVisibility();
+    updateSimulation(0);
+
     function animate(ts) {
       requestAnimationFrame(animate);
+      const tl = getActiveTimeline();
       if (playing) {
         if (lastTs !== null) {
           time += Math.min(0.08, (ts - lastTs) / 1000) * speed;
-          if (time >= tot) { time = tot; playing = false; btnPlay.textContent = 'เล่น'; }
+          if (time >= tl.tot) { time = tl.tot; playing = false; btnPlay.textContent = 'เล่น'; }
         }
         lastTs = ts;
       }
-      updateRobot(time);
+      updateSimulation(time);
       controls.update();
       renderer.render(scene, camera);
     }
-    updateRobot(0);
     requestAnimationFrame(animate);
   </script>
 </body>
